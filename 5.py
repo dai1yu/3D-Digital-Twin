@@ -1135,17 +1135,18 @@ let workerMode='station',workerTimer=0,screenRefresh=-1,patrolEnabled=false,work
 // 主产线左右分区巡检：两名工人分别沿各自机床组外围通道及两排机床之间的横向通道行走。
 // 路径点避开机床实体（机床中心约 x=-7/0/7，前后排 z=4/-5），不再走穿设备的中央折线。
 const leftPatrolRoute=[
- // 传送带南侧安全通道（z=6.10），沿左侧机床前方巡视
- new THREE.Vector3(-10.2,0,6.10), new THREE.Vector3(-2.8,0,6.10),
- // 左侧机床内侧纵向通道、后侧通道及两排机床之间的横向通道
- new THREE.Vector3(-2.8,0,-7.15), new THREE.Vector3(-10.2,0,-7.15),
+ // 左侧小人：沿左侧设备岛外围走，经过前侧通道、后侧通道，
+ // 再沿设备之间的横向通道折返；所有折点避开机床和传送带。
+ new THREE.Vector3(-10.2,0,6.35), new THREE.Vector3(-2.8,0,6.35),
+ new THREE.Vector3(-2.8,0,-7.45), new THREE.Vector3(-10.2,0,-7.45),
  new THREE.Vector3(-10.2,0,-1.50), new THREE.Vector3(-2.8,0,-1.50),
- new THREE.Vector3(-2.8,0,6.10)
+ new THREE.Vector3(-2.8,0,6.35)
 ];
 const rightPatrolRoute=[
- // 右侧巡检采用完整外围闭环，不横穿产线02中央传送带所在区域。
- new THREE.Vector3(2.8,0,6.10), new THREE.Vector3(36.5,0,6.10),
- new THREE.Vector3(36.5,0,-7.15), new THREE.Vector3(2.8,0,-7.15)
+ // 右侧小人：从靠近原待命点的入口进入右侧设备岛外围，
+ // 沿前侧通道、右端通道和后侧通道形成闭环，不穿过机床、输送带或操作台。
+ new THREE.Vector3(12.0,0,6.35), new THREE.Vector3(36.5,0,6.35),
+ new THREE.Vector3(36.5,0,-8.0), new THREE.Vector3(12.0,0,-8.0)
 ];
 // 产线02巡检路线：按用户俯视手绘图采用折线巡回，沿机床外侧通道进入中部横向通道，
 // 再绕开机床端部回到外侧通道；路线点均落在设备间通道，不穿过机床实体。
@@ -1169,7 +1170,7 @@ function patrolSegmentIsClear(a,b){
 }
 function advanceAgent(agent,dt){const p=agent.person,speed=agent.speed||1.05;let remaining=speed*dt;while(remaining>0.0001&&agent.path&&agent.index<agent.path.length){const target=agent.path[agent.index],delta=target.clone().sub(p.root.position);const dist=delta.length();if(dist<.025){p.root.position.copy(target);agent.index++;continue;}const step=Math.min(remaining,dist);delta.normalize();const candidate=p.root.position.clone().addScaledVector(delta,step);if(!patrolSegmentIsClear(p.root.position,candidate)){p.armL.rotation.x=p.armR.rotation.x=0;return false;}p.root.position.copy(candidate);setWalkPose(p,delta,agent.phase||0);remaining-=step;}return !!(agent.path&&agent.index>=agent.path.length);}
 function makePatrolAgent(person,route,home,side,phase,homeDistance=null,entryZ=4.0){const metrics=routeMetrics(route);return {person,route,metrics,home:new THREE.Vector3(home.x,0,home.z),side,phase,homeDistance,entryZ,mode:'station',distance:0,direction:1,speed:1.05,path:null,index:0,timer:0};}
-const patrolAgents=[makePatrolAgent(worker,leftPatrolRoute,{x:-11.2,z:4.0},-10.2,0),makePatrolAgent(worker2,rightPatrolRoute,{x:11.2,z:4.0},36.5,Math.PI),null];
+const patrolAgents=[makePatrolAgent(worker,leftPatrolRoute,{x:-11.2,z:4.0},-10.2,0,null,6.35),makePatrolAgent(worker2,rightPatrolRoute,{x:11.2,z:4.0},12.0,Math.PI,null,6.35),null];
 function beginPatrol(agent){const entryZ=agent.entryZ??4.0;const entry=new THREE.Vector3(agent.side,0,entryZ);agent.path=[entry];agent.index=0;agent.distance=routeDistanceToSide(agent.route,agent.metrics,agent.side,entryZ);agent.mode='outbound';}
 function beginReturn(agent){if(agent.mode==='outbound'){agent.path=[agent.home];agent.index=0;agent.mode='homeward';return;}const targetDist=agent.homeDistance!==null?agent.homeDistance:routeDistanceToSide(agent.route,agent.metrics,agent.side,agent.entryZ??4.0);const forward=(targetDist-agent.distance+agent.metrics.total)%agent.metrics.total;const backward=(agent.distance-targetDist+agent.metrics.total)%agent.metrics.total;agent.direction=forward<=backward?1:-1;agent.returnTarget=targetDist;agent.mode='returnLoop';agent.path=null;agent.index=0;}
 function pClone(v){return new THREE.Vector3(v.x,0,v.z);}
