@@ -1051,7 +1051,7 @@ function makeFiveAxisMachine(parent,x,label){
 for(let i=0;i<4;i++)makeReferenceCNC(-8+i*5.3,-3.15,'产线02立式加工中心',secondaryLine);
 // 按用户最新要求移除产线02这处黄色小立方体，保留其他设备与防护结构
 // 产线02操作工位：替代原红色方块，制作完整 CNC 数控电脑桌
-const line2Console=new THREE.Group();line2Console.position.set(10,0,2.3);secondaryLine.add(line2Console);
+const line2Console=new THREE.Group();line2Console.position.set(0,0,2.3);secondaryLine.add(line2Console);
 const consoleBody=mat(0x263840,.62,.38),consoleEdge=mat(0x71858b,.72,.28),consoleTop=mat(0x354a50,.62,.32),consoleScreen=mat(0x061923,.25,.16);
 box(line2Console,0,1.12,0,2.65,.16,1.55,consoleTop); // 桌面
 box(line2Console,0,1.00,-.58,2.42,.12,.12,consoleEdge); // 前沿加强梁
@@ -1301,13 +1301,13 @@ function makeWorkstation(x,z,label){const g=new THREE.Group();g.position.set(x,0
  box(g,0,1.02,1.37,.62,.48,.12,mat(0x263b42,.45,.7));box(g,-.78,.36,-.1,.72,.48,.55,mat(0x29363b,.7,.55));for(let i=0;i<3;i++)box(g,-.78,.65+i*.08,-.1,.48,.025,.42,steel,false);return g;}
 makeWorkstation(11.2,2.0,'A01 操作台');makeWorkstation(-11.2,1.9,'视觉检测操作台');
 // 产线02操作员初始站立在电脑桌旁；启动巡检后沿产线外围路线巡检。
-const line2DeskX=33,line2DeskZ=1.3;
-// 仅调整产线02巡检工人的待命点：放在外围巡检路线起点外侧，电脑桌保持原位。
-const line2WorkerHomeX=9.65;
-const line2WorkerStandZ=7.0;
+const line2DeskX=23,line2DeskZ=1.3;
+// 产线02电脑与对应工人一起移至产线中段；工人站在电脑桌前方的安全通道。
+const line2WorkerHomeX=23;
+const line2WorkerStandZ=4.2;
 worker3=makeWorker(line2WorkerHomeX,line2WorkerStandZ);worker3.root.rotation.y=Math.PI;
 // 返回目标为电脑工位旁的站立点；巡检关闭后沿通道返回并保持站立。
-patrolAgents[2]=makePatrolAgent(worker3,line2PatrolRoute,{x:line2WorkerHomeX,z:line2WorkerStandZ},9.65,Math.PI*.5,0,5.3);
+patrolAgents[2]=makePatrolAgent(worker3,line2PatrolRoute,{x:line2WorkerHomeX,z:line2WorkerStandZ},23,Math.PI*.5,null);
 // 工人碰撞安全区：所有障碍物在实际外形尺寸上增加安全余量，按人物中心点进行连续线段采样。
 // 机床、传送带、电脑桌均作为不可穿越区域；巡检路线与返回路线都经过同一套检查。
 const patrolObstacleBoxes=[];
