@@ -302,6 +302,67 @@ function makeMachine(x,z,label){
   beacon.position.set(1.25,3.58,-.75);g.add(beacon);
   box(g,-.95,.84,1.34,.68,.30,.045,steel,false);
   box(g,-.95,.84,1.37,.54,.12,.018,glow,false);
+
+  // ===== 机床外观精细化：门框紧固件、分区玻璃、密封条 =====
+  const boltMat=mat(0xd2dcde,.92,.2), gasket=mat(0x10191d,.12,.78);
+  for(const xx of [-1.34,1.34]){
+    for(const yy of [1.20,1.48,2.55,2.82]){
+      const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.018,12),boltMat);
+      bolt.rotation.x=Math.PI/2;bolt.position.set(xx,yy,1.405);g.add(bolt);
+      box(g,xx,yy,1.418,.035,.006,.006,gasket,false);
+    }
+  }
+  // 观察窗横向加强筋与内部防护网格
+  for(const yy of [1.55,2.05,2.55])box(g,0,yy,1.305,2.62,.025,.018,trimMachine,false);
+  for(const xx of [-.86,-.43,.43,.86])box(g,2.02,xx+1.70,1.357,.012,.012,.008,gasket,false);
+  // 双门把手底座、弧形拉手与锁扣
+  for(const xx of [-.17,.17]){
+    const handle=new THREE.Mesh(new THREE.TorusGeometry(.105,.025,8,20,Math.PI),trimMachine);
+    handle.rotation.z=Math.PI/2;handle.position.set(xx,2.02,1.47);g.add(handle);
+    const lock=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.025,16),boltMat);
+    lock.rotation.x=Math.PI/2;lock.position.set(xx,1.72,1.43);g.add(lock);
+  }
+  // 加工舱内虎钳、压板、定位销及刀具夹头
+  box(g,-.48,1.47,.38,.16,.20,.72,dark);
+  box(g,.48,1.47,.38,.16,.20,.72,dark);
+  box(g,0,1.48,.38,.92,.07,.78,trimMachine);
+  for(const xx of [-.55,.55]){
+    const pin=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.16,16),steel);
+    pin.position.set(xx,1.60,.38);g.add(pin);
+  }
+  const collet=new THREE.Mesh(new THREE.CylinderGeometry(.075,.10,.18,20),steel);
+  collet.position.set(0,1.75,-.18);g.add(collet);
+  const cutter=new THREE.Mesh(new THREE.CylinderGeometry(.025,.018,.22,12),boltMat);
+  cutter.position.set(0,1.55,-.18);g.add(cutter);
+  // 冷却液喷嘴与软管（细金属弯管）
+  const hoseCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-.72,2.45,-.05),new THREE.Vector3(-.88,2.28,.12),
+    new THREE.Vector3(-.72,2.05,.28),new THREE.Vector3(-.48,1.92,.36)
+  ]);
+  const hose=new THREE.Mesh(new THREE.TubeGeometry(hoseCurve,24,.025,8,false),trimMachine);g.add(hose);
+  const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.018,.13,12),dark);
+  nozzle.position.set(-.48,1.90,.36);nozzle.rotation.z=-.45;g.add(nozzle);
+  // 左侧散热风扇罩、圆形风扇与竖向百叶
+  const fan=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.08,32),dark);
+  fan.rotation.z=Math.PI/2;fan.position.set(-1.84,2.15,-.98);g.add(fan);
+  const fanRing=new THREE.Mesh(new THREE.TorusGeometry(.29,.025,8,32),steel);
+  fanRing.rotation.y=Math.PI/2;fanRing.position.set(-1.90,2.15,-.98);g.add(fanRing);
+  for(let k=0;k<7;k++)box(g,-1.89,1.91+k*.08,-.98,.025,.025,.48,trimMachine,false);
+  // 电控柜增加真实按键矩阵、急停旋钮、模式选择开关
+  for(let row=0;row<3;row++)for(let col=0;col<4;col++){
+    const keycap=box(g,1.77+col*.095,1.82-row*.105,1.375,.065,.065,.025,
+      (row===0&&col===0)?glow:trimMachine,false);
+  }
+  const emergency=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.055,20),new THREE.MeshStandardMaterial({color:0xe23a35,metalness:.2,roughness:.3}));
+  emergency.rotation.x=Math.PI/2;emergency.position.set(2.08,1.48,1.39);g.add(emergency);
+  const selector=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.05,16),yellow);
+  selector.rotation.x=Math.PI/2;selector.position.set(1.83,1.28,1.39);g.add(selector);
+  // 机身侧面检修门缝、铭牌与底部排屑槽
+  box(g,-1.755,2.85,.55,.025,.42,.72,trimMachine,false);
+  box(g,-1.775,2.85,.55,.012,.30,.56,dark,false);
+  box(g,.45,.98,1.36,.72,.12,.035,dark,false);
+  box(g,.45,.98,1.385,.52,.045,.012,yellow,false);
+  box(g,0,.96,1.43,2.55,.10,.16,dark);
   for(let i=0;i<5;i++)box(g,-1.55+i*.16,.83,-1.30,.09,.22,.025,steel,false);
   g.userData.label=label;machineDynamics.push({spindle,beacon});return g;
 }
@@ -577,97 +638,27 @@ window.addEventListener('twin-auto-toggle',e=>{
  detectBeam.intensity=autoDetectionEnabled?5:0;
  lensGlass.material.emissive?.setHex(autoDetectionEnabled?0x087c9a:0x000000);
 });
-// CAM-01 工业视觉相机：铝合金机身、C-Mount 镜头、遮光环、散热片和线缆
-// 相机位于传送带侧前方，镜头朝向检测区域；保留原检测光束和检测框坐标
-const cameraRig=new THREE.Group();cameraRig.position.set(-1.2,2.68,5.78);scene.add(cameraRig);
-const camBody=mat(0x66777d,.78,.30),camDark=mat(0x17252b,.72,.28),camRubber=mat(0x11191e,.18,.72);
-// 方形工业相机主体及前端面板
-box(cameraRig,0,0,0,.70,.52,.58,camBody);
-box(cameraRig,0,0,.302,.57,.40,.035,camDark,false);
-// 前面板固定螺钉
-for(const xx of [-.245,.245])for(const yy of [-.155,.155]){
- const screw=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.012,12),steel);
- screw.rotation.x=Math.PI/2;screw.position.set(xx,yy,.326);cameraRig.add(screw);
-}
-// C-Mount 镜头：多级镜筒、滚花调焦环和玻璃镜片
-function cameraCylinder(parent,radius,length,z,material,segments=32){
- const m=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,length,segments),material);
- m.rotation.x=Math.PI/2;m.position.set(0,0,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
-}
-cameraCylinder(cameraRig,.205,.13,.385,camDark);
-cameraCylinder(cameraRig,.174,.16,.505,steel);
-cameraCylinder(cameraRig,.145,.12,.625,camDark);
-cameraCylinder(cameraRig,.126,.035,.704,mat(0x090f16,.55,.12));
-const lensGlass=new THREE.Mesh(new THREE.CircleGeometry(.108,32),new THREE.MeshPhysicalMaterial({color:0x0b5265,metalness:.35,roughness:.08,clearcoat:1,clearcoatRoughness:.05,emissive:0x063342}));
-lensGlass.position.set(0,0,.726);cameraRig.add(lensGlass);
-// 镜头外沿遮光罩与细密调焦滚花
-cameraCylinder(cameraRig,.158,.045,.75,camRubber,40);
-for(let i=0;i<24;i++){
- const a=i*Math.PI*2/24;
- const rib=box(cameraRig,Math.cos(a)*.179,Math.sin(a)*.179,.505,.018,.018,.105,steel,false);
- rib.rotation.z=a;
-}
-// 机身顶部散热筋、侧面接口与状态指示灯
-for(let i=0;i<6;i++)box(cameraRig,-.24+i*.096,.276,-.02,.045,.055,.34,trimMachine,false);
-box(cameraRig,.356,-.06,-.08,.035,.20,.25,camDark,false);
-const camLed=new THREE.Mesh(new THREE.SphereGeometry(.025,12,10),new THREE.MeshBasicMaterial({color:0x20e6a6}));camLed.position.set(.377,.105,.03);cameraRig.add(camLed);
-// 相机上方安装压板、下方俯仰调节座
-box(cameraRig,0,.30,-.02,.48,.07,.40,steel);
-box(cameraRig,0,-.34,-.02,.42,.10,.42,dark);
-const tiltBolt=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.12,20),steel);tiltBolt.rotation.z=Math.PI/2;tiltBolt.position.set(.25,-.34,-.02);cameraRig.add(tiltBolt);
-// 支架：加厚立柱、横臂、三角加强筋和底部固定法兰
-box(scene,-1.2,1.25,5.78,.18,2.45,.18,steel);
-box(scene,-1.2,2.28,6.03,.18,.16,.72,steel);
-box(scene,-1.2,2.12,5.82,.16,.38,.16,dark);
-box(scene,-1.2,2.12,6.15,.16,.38,.16,dark);
-box(scene,-1.2,.10,5.78,.62,.18,.62,dark);
-for(const xx of [-.22,.22])for(const zz of [-.22,.22]){
- const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.035,6),steel);bolt.position.set(-1.2+xx,.205,5.78+zz);scene.add(bolt);
-}
-// 线缆从相机后部沿支架向下走线
-const cableCurve=new THREE.CatmullRomCurve3([
- new THREE.Vector3(-1.2,2.68,5.48),new THREE.Vector3(-1.02,2.52,5.50),
- new THREE.Vector3(-1.02,2.05,5.58),new THREE.Vector3(-1.08,1.62,5.65),
- new THREE.Vector3(-1.08,.35,5.70)
-]);
-const cable=new THREE.Mesh(new THREE.TubeGeometry(cableCurve,32,.035,8,false),camRubber);cable.castShadow=true;scene.add(cable);
+// 工业相机改为传送带侧装：位于传送带前侧，镜头水平朝向检测区域
+// 这样不会挡住工件和机械臂，也能清楚看到相机与检测区域的对应关系
+const cameraRig=new THREE.Group();cameraRig.position.set(-1.2,2.65,5.75);scene.add(cameraRig);
+box(cameraRig,0,0,0,.82,.48,.62,dark);
+const camLens=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.34,24),mat(0x07131b,.7,.18));
+camLens.rotation.x=Math.PI/2;camLens.position.set(0,0,.43);cameraRig.add(camLens);
+const lensGlass=new THREE.Mesh(new THREE.CircleGeometry(.12,24),mat(0x12d8e8,.3,.15,0x087c9a));
+lensGlass.position.set(0,0,.61);cameraRig.add(lensGlass);
+// 侧装立柱与横向支架
+box(scene,-1.2,1.25,5.75,.16,2.5,.16,steel);
+box(scene,-1.2,2.25,6.15,.16,.14,.92,steel);
+box(scene,-1.2,1.95,5.75,.72,.14,.72,dark);
 const detectFrame=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3.2,.05,1.55)),new THREE.LineBasicMaterial({color:0x14e8ee}));
 detectFrame.position.set(-1.2,1.20,BELT_Z);scene.add(detectFrame);
 const detectBeam=new THREE.SpotLight(0x00d9e8,0,5,Math.PI/5,.45,1.2);detectBeam.position.set(-1.2,2.55,6.32);detectBeam.target.position.set(-1.2,1.05,BELT_Z);scene.add(detectBeam);scene.add(detectBeam.target);
-
-// 工业废品收集箱：敞口厚钢板箱体、加强筋、翻边、叉车槽和红白警示铭牌
-// 保留原箱体中心坐标，机械臂仍从顶部投放缺陷工件
+// 旁侧废品收集区，放在机械臂后侧并留出抓取空间
 const rejectBin=new THREE.Group();rejectBin.position.set(-1.1,0,11.75);scene.add(rejectBin);
-const binSteel=mat(0x35434a,.72,.42),binEdge=mat(0x89969a,.82,.30),binInside=mat(0x101a1f,.25,.88),binRed=mat(0xa52c32,.42,.48);
-// 箱底与四面厚钢板（顶部敞开）
-box(rejectBin,0,.16,0,2.30,.20,1.88,dark);
-box(rejectBin,0,.73,-.88,2.30,1.08,.16,binSteel);
-box(rejectBin,0,.73,.88,2.30,1.08,.16,binSteel);
-box(rejectBin,-1.07,.73,0,.16,1.08,1.62,binSteel);
-box(rejectBin,1.07,.73,0,.16,1.08,1.62,binSteel);
-// 内部深色衬板，形成清楚可见的空箱深度
-box(rejectBin,0,.285,0,2.08,.035,1.62,binInside,false);
-box(rejectBin,0,.42,-.785,2.04,.48,.025,binInside,false);
-box(rejectBin,0,.42,.785,2.04,.48,.025,binInside,false);
-// 箱口四周翻边与角部加强件
-box(rejectBin,0,1.30,-.89,2.42,.12,.22,binEdge);
-box(rejectBin,0,1.30,.89,2.42,.12,.22,binEdge);
-box(rejectBin,-1.10,1.30,0,.22,.12,1.62,binEdge);
-box(rejectBin,1.10,1.30,0,.22,.12,1.62,binEdge);
-for(const xx of [-1.04,1.04])for(const zz of [-.80,.80])box(rejectBin,xx,.72,zz,.10,1.12,.10,dark);
-// 前侧横向加强筋、叉车插槽与小型红色警示牌
-for(const yy of [.42,.93])box(rejectBin,0,yy,.975,1.92,.055,.045,binEdge,false);
-box(rejectBin,-.48,.43,.985,.62,.22,.035,binRed,false);
-box(rejectBin,-.48,.43,1.008,.48,.035,.012,yellow,false);
-for(const xx of [-.55,.55])box(rejectBin,xx,.18,.98,.42,.18,.06,dark,false);
-for(const xx of [-.55,.55])box(rejectBin,xx,.18,1.015,.30,.08,.015,binInside,false);
-// 箱体侧面把手与铆接螺栓
-for(const side of [-1,1]){
- box(rejectBin,side*1.17,.88,0,.06,.30,.48,dark,false);
- for(const zz of [-.70,.70])for(const yy of [.30,1.12]){
-  const rivet=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.025,12),binEdge);rivet.rotation.z=Math.PI/2;rivet.position.set(side*1.17,yy,zz);rejectBin.add(rivet);
- }
-}
+box(rejectBin,0,.48,0,2.2,.95,1.75,mat(0x57232a,.35,.5));
+box(rejectBin,0,1.02,0,2.05,.12,1.62,mat(0xb72e36,.25,.35));
+box(rejectBin,0,1.42,-.90,1.35,.72,.10,mat(0x241c25,.3,.5));
+box(rejectBin,0,1.43,-.835,1.12,.46,.025,mat(0xff4545,.2,.3,0x7a1010),false);
 // 三关节机械臂和夹爪
 function makeRobot(x,z){
  const root=new THREE.Group();root.position.set(x,0,z);scene.add(root);
@@ -686,61 +677,34 @@ function makeRobot(x,z){
    cap.rotation.z=Math.PI/2;cap.castShadow=true;g.add(cap);
    return g;
  }
- // 重型固定底座：底板、回转台、安装螺栓和立柱护罩
- const basePlate=new THREE.Mesh(new THREE.CylinderGeometry(.82,.86,.16,48),jointMat);
- basePlate.position.y=.08;basePlate.castShadow=true;root.add(basePlate);
- for(let i=0;i<8;i++){const a=i*Math.PI/4;const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.035,8),binEdge);bolt.position.set(Math.cos(a)*.68,.18,Math.sin(a)*.68);root.add(bolt);}
- const base=new THREE.Mesh(new THREE.CylinderGeometry(.66,.78,.34,40),dark);
- base.position.y=.28;base.castShadow=true;root.add(base);
- const turntable=new THREE.Mesh(new THREE.CylinderGeometry(.47,.50,.16,40),trimMat);turntable.position.y=.52;root.add(turntable);
- cyl(root,.29,.34,1.02,armMat,.98);
- cyl(root,.33,.33,.13,jointMat,1.50);
- // 立柱护套环与铭牌
- for(const yy of [.67,1.22])cyl(root,.315,.315,.055,trimMat,yy);
- box(root,.0,1.02,.31,.25,.20,.025,screenMat,false);
- const shoulder=new THREE.Group();shoulder.position.set(0,1.54,0);root.add(shoulder);
- // 肩部伺服关节外壳、金属上臂与环形端盖
- joint(shoulder,.43,.02);
- const shoulderMotor=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.30,36),jointMat);shoulderMotor.rotation.z=Math.PI/2;shoulderMotor.position.set(.29,.02,0);shoulder.add(shoulderMotor);
- const shoulderCap=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.045,32),trimMat);shoulderCap.rotation.z=Math.PI/2;shoulderCap.position.set(.46,.02,0);shoulder.add(shoulderCap);
+ // 固定立柱与底座
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.66,.78,.34,32),dark);
+ base.position.y=.18;base.castShadow=true;root.add(base);
+ cyl(root,.29,.34,1.02,armMat,.82);
+ cyl(root,.33,.33,.13,jointMat,1.34);
+ const shoulder=new THREE.Group();shoulder.position.set(0,1.38,0);root.add(shoulder);
+ // 肩部旋转关节 + 上臂圆柱
+ joint(shoulder,.39,.02);
  cyl(shoulder,.235,.27,1.28,armMat,.70);
  cyl(shoulder,.275,.275,.12,trimMat,.70);
- // 上臂两侧加强筋和液压/伺服外罩细节
- for(const side of [-1,1]){
-  box(shoulder,side*.245,.72,0,.055,.82,.34,trimMat,false);
-  const actuator=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,.70,16),jointMat);actuator.position.set(side*.31,.72,.13);shoulder.add(actuator);
-  const actuatorRod=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.42,12),binEdge);actuatorRod.position.set(side*.31,.80,.13);shoulder.add(actuatorRod);
- }
  const elbow=new THREE.Group();elbow.position.set(0,1.38,0);shoulder.add(elbow);
- // 肘关节：双侧伺服减速机端盖与轴承圈
- joint(elbow,.37,.02);
- for(const side of [-1,1]){
-  const motor=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.22,32),jointMat);motor.rotation.z=Math.PI/2;motor.position.set(side*.23,.02,0);elbow.add(motor);
-  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.205,.205,.045,32),trimMat);cap.rotation.z=Math.PI/2;cap.position.set(side*.35,.02,0);elbow.add(cap);
- }
+ // 肘关节采用横向圆盘外壳，形成参考图中的明显弯折结构
+ joint(elbow,.34,.02);
  cyl(elbow,.205,.23,1.02,armMat,.52);
  cyl(elbow,.245,.245,.10,trimMat,.52);
- for(const side of [-1,1])box(elbow,side*.205,.52,0,.045,.65,.28,trimMat,false);
  const wrist=new THREE.Group();wrist.position.set(0,1.02,0);elbow.add(wrist);
- // 腕部旋轉殼體、法蘭盤、螺栓圈与末端连接器
- const wristJoint=new THREE.Mesh(new THREE.SphereGeometry(.25,28,20),jointMat);
+ // 腕部旋转壳体与末端法兰
+ const wristJoint=new THREE.Mesh(new THREE.SphereGeometry(.25,24,18),jointMat);
  wristJoint.castShadow=true;wrist.add(wristJoint);
- const wristRing=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.16,32),trimMat);
+ const wristRing=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.16,28),trimMat);
  wristRing.rotation.z=Math.PI/2;wrist.add(wristRing);
- const flange=new THREE.Mesh(new THREE.CylinderGeometry(.20,.20,.10,32),armMat);flange.position.set(0,-.13,.10);wrist.add(flange);
- for(let i=0;i<6;i++){const a=i*Math.PI/3;const b=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.025,8),dark);b.rotation.x=Math.PI/2;b.position.set(Math.cos(a)*.15,-.13,.205+Math.sin(a)*.15);wrist.add(b);}
- box(wrist,0,-.23,.12,.38,.18,.34,armMat);
- // 平行夹爪安装座、滑轨、双指及耐磨防滑指垫
- box(wrist,0,-.34,.18,.48,.12,.25,dark);
- const fingerL=box(wrist,-.17,-.48,.23,.085,.34,.14,armMat);
- const fingerR=box(wrist,.17,-.48,.23,.085,.34,.14,armMat);
- box(wrist,-.17,-.66,.24,.105,.09,.17,rubberMat);
- box(wrist,.17,-.66,.24,.105,.09,.17,rubberMat);
- // 指爪外侧加强筋与传感器小窗
- box(wrist,-.17,-.49,.305,.045,.22,.018,trimMat,false);
- box(wrist,.17,-.49,.305,.045,.22,.018,trimMat,false);
- const gripLed=new THREE.Mesh(new THREE.SphereGeometry(.025,10,8),new THREE.MeshBasicMaterial({color:0x23d9b8}));gripLed.position.set(0,-.30,.31);wrist.add(gripLed);
- // 关节装饰环，让各段更接近真实工业协作机械臂
+ box(wrist,0,-.19,.12,.34,.22,.34,armMat);
+ // 银色平行夹爪：两指相向开合，指尖使用深色防滑块
+ const fingerL=box(wrist,-.17,-.43,.20,.075,.34,.12,armMat);
+ const fingerR=box(wrist,.17,-.43,.20,.075,.34,.12,armMat);
+ box(wrist,-.17,-.59,.20,.095,.08,.15,rubberMat);
+ box(wrist,.17,-.59,.20,.095,.08,.15,rubberMat);
+ // 关节装饰环，让各段更接近工业协作机械臂的金属外观
  cyl(shoulder,.255,.255,.07,jointMat,.23);
  cyl(elbow,.225,.225,.07,jointMat,.20);
  return {root,shoulder,elbow,wrist,fingerL,fingerR};
@@ -783,6 +747,81 @@ function makeFiveAxisMachine(parent,x,label){
  for(let k=0;k<4;k++){const led=new THREE.Mesh(new THREE.CircleGeometry(.035,14),new THREE.MeshBasicMaterial({color:[0x27e5a0,0xffbd45,0x24c9e8,0xff5965][k]}));led.position.set(1.82+k*.085,1.58,.78);g.add(led);}
  box(g,0,.78,1.52,1.2,.08,.12,trim); // 门槛与排屑槽
  box(g,0,.43,-1.52,2.8,.18,.22,darkShell);
+
+ // 五轴机床细节：门窗压条、螺栓、密封胶条和观察窗反光边
+ const bolt5=mat(0xd7e0e2,.95,.18), seal5=mat(0x11191d,.1,.82);
+ for(const xx of [-1.42,1.42]){
+   for(const yy of [1.08,1.42,2.78,3.16]){
+     const b=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.018,12),bolt5);
+     b.rotation.x=Math.PI/2;b.position.set(xx,yy,1.565);g.add(b);
+   }
+ }
+ for(const yy of [1.28,3.12])box(g,0,yy,1.515,2.68,.035,.025,trim);
+ for(const xx of [-1.34,-.22,.22,1.34])box(g,xx,2.20,1.505,.018,1.78,.025,seal5,false);
+ // 双门把手和门锁
+ for(const xx of [-.10,.10]){
+   const h=new THREE.Mesh(new THREE.TorusGeometry(.13,.027,8,24,Math.PI),trim);
+   h.rotation.z=Math.PI/2;h.position.set(xx,2.16,1.57);g.add(h);
+   const lock=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.025,16),bolt5);
+   lock.rotation.x=Math.PI/2;lock.position.set(xx,1.82,1.57);g.add(lock);
+ }
+ // 主轴刀柄、拉钉与细长立铣刀
+ const holder=new THREE.Mesh(new THREE.CylinderGeometry(.105,.14,.16,24),bolt5);
+ holder.position.set(-.05,1.92,-.48);g.add(holder);
+ const collet5=new THREE.Mesh(new THREE.CylinderGeometry(.065,.09,.12,20),darkShell);
+ collet5.position.set(-.05,1.79,-.48);g.add(collet5);
+ for(let k=0;k<4;k++){
+   const flute=new THREE.Mesh(new THREE.BoxGeometry(.012,.20,.012),bolt5);
+   flute.position.set(-.05+(k-1.5)*.025,1.47,-.48);flute.rotation.y=k*Math.PI/2;g.add(flute);
+ }
+ // 摇篮转台的环形刻度、T型槽和压紧螺栓
+ const scaleMat=mat(0xdce5e7,.9,.22);
+ for(let k=0;k<24;k++){
+   const a=k*Math.PI/12;
+   const tick=box(trunnion,Math.cos(a)*.69,.704,Math.sin(a)*.69,.018,.012,.075,scaleMat,false);
+   tick.rotation.y=-a;
+ }
+ for(let k=0;k<4;k++){
+   const a=k*Math.PI/2;
+   const clamp=box(trunnion,Math.cos(a)*.43,.76,Math.sin(a)*.43,.12,.08,.16,trim);
+   clamp.rotation.y=-a;
+   const screw=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.06,12),bolt5);
+   screw.position.set(Math.cos(a)*.43,.82,Math.sin(a)*.43);trunnion.add(screw);
+ }
+ // 刀库外罩分隔、刀套口与检修盖板
+ const magCover=new THREE.Mesh(new THREE.TorusGeometry(.56,.035,8,40),trim);
+ magCover.rotation.y=Math.PI/2;mag.add(magCover);
+ for(let k=0;k<12;k++){
+   const a=k*Math.PI/6;
+   const toolTip=new THREE.Mesh(new THREE.ConeGeometry(.045,.16,10),bolt5);
+   toolTip.rotation.x=Math.PI;toolTip.position.set(0,Math.cos(a)*.48,Math.sin(a)*.48);mag.add(toolTip);
+ }
+ // 控制面板真实按键、急停按钮与状态灯
+ for(let row=0;row<4;row++)for(let col=0;col<3;col++){
+   const keycap=box(g,1.82+col*.085,1.88-row*.10,.835,.055,.055,.018,
+     (row===0&&col===0)?trim:darkShell,false);
+ }
+ const eStop=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.06,20),new THREE.MeshStandardMaterial({color:0xe53b34,metalness:.2,roughness:.28}));
+ eStop.rotation.x=Math.PI/2;eStop.position.set(2.02,1.38,.84);g.add(eStop);
+ const sideFan=new THREE.Mesh(new THREE.CylinderGeometry(.30,.30,.07,28),darkShell);
+ sideFan.rotation.z=Math.PI/2;sideFan.position.set(-1.90,2.30,-.92);g.add(sideFan);
+ const fanGuard=new THREE.Mesh(new THREE.TorusGeometry(.27,.022,8,28),trim);
+ fanGuard.rotation.y=Math.PI/2;fanGuard.position.set(-1.95,2.30,-.92);g.add(fanGuard);
+ for(let k=0;k<6;k++)box(g,-1.94,2.08+k*.075,-.92,.025,.022,.43,trim,false);
+ // 外露润滑管、冷却管和底部抽屉式排屑机
+ const lubeCurve=new THREE.CatmullRomCurve3([
+   new THREE.Vector3(-1.55,2.82,-.55),new THREE.Vector3(-1.72,2.58,-.40),
+   new THREE.Vector3(-1.68,2.20,-.18),new THREE.Vector3(-1.38,1.95,-.18)
+ ]);
+ g.add(new THREE.Mesh(new THREE.TubeGeometry(lubeCurve,24,.025,8,false),trim));
+ box(g,0,.30,1.58,2.55,.22,.20,darkShell);
+ box(g,0,.30,1.70,2.20,.06,.025,trim);
+ for(const xx of [-1.0,-.5,0,.5,1.0]){
+   const rib=box(g,xx,.18,1.62,.035,.16,.12,bolt5,false);
+ }
+ // 机身顶盖接缝与检修铭牌
+ box(g,-1.10,3.55,1.45,.62,.10,.035,darkShell,false);
+ box(g,-1.10,3.55,1.475,.42,.035,.012,trim,false);
  const plate=box(g,0,3.30,1.51,1.25,.22,.035,darkShell,false);
  fiveAxisDynamics.push({spindle,trunnion,mag});return g;
 }
