@@ -1168,10 +1168,10 @@ function patrolSegmentIsClear(a,b){
  return true;
 }
 function advanceAgent(agent,dt){const p=agent.person,speed=agent.speed||1.05;let remaining=speed*dt;while(remaining>0.0001&&agent.path&&agent.index<agent.path.length){const target=agent.path[agent.index],delta=target.clone().sub(p.root.position);const dist=delta.length();if(dist<.025){p.root.position.copy(target);agent.index++;continue;}const step=Math.min(remaining,dist);delta.normalize();const candidate=p.root.position.clone().addScaledVector(delta,step);if(!patrolSegmentIsClear(p.root.position,candidate)){p.armL.rotation.x=p.armR.rotation.x=0;return false;}p.root.position.copy(candidate);setWalkPose(p,delta,agent.phase||0);remaining-=step;}return !!(agent.path&&agent.index>=agent.path.length);}
-function makePatrolAgent(person,route,home,side,phase,homeDistance=null){const metrics=routeMetrics(route);return {person,route,metrics,home:new THREE.Vector3(home.x,0,home.z),side,phase,homeDistance,mode:'station',distance:0,direction:1,speed:1.05,path:null,index:0,timer:0};}
+function makePatrolAgent(person,route,home,side,phase,homeDistance=null,entryZ=4.0){const metrics=routeMetrics(route);return {person,route,metrics,home:new THREE.Vector3(home.x,0,home.z),side,phase,homeDistance,entryZ,mode:'station',distance:0,direction:1,speed:1.05,path:null,index:0,timer:0};}
 const patrolAgents=[makePatrolAgent(worker,leftPatrolRoute,{x:-11.2,z:4.0},-10.2,0),makePatrolAgent(worker2,rightPatrolRoute,{x:11.2,z:4.0},36.5,Math.PI),null];
-function beginPatrol(agent){const entry=new THREE.Vector3(agent.side,0,4.0);agent.path=[entry];agent.index=0;agent.distance=routeDistanceToSide(agent.route,agent.metrics,agent.side,4.0);agent.mode='outbound';}
-function beginReturn(agent){if(agent.mode==='outbound'){agent.path=[agent.home];agent.index=0;agent.mode='homeward';return;}const targetDist=agent.homeDistance!==null?agent.homeDistance:routeDistanceToSide(agent.route,agent.metrics,agent.side,4.0);const forward=(targetDist-agent.distance+agent.metrics.total)%agent.metrics.total;const backward=(agent.distance-targetDist+agent.metrics.total)%agent.metrics.total;agent.direction=forward<=backward?1:-1;agent.returnTarget=targetDist;agent.mode='returnLoop';agent.path=null;agent.index=0;}
+function beginPatrol(agent){const entryZ=agent.entryZ??4.0;const entry=new THREE.Vector3(agent.side,0,entryZ);agent.path=[entry];agent.index=0;agent.distance=routeDistanceToSide(agent.route,agent.metrics,agent.side,entryZ);agent.mode='outbound';}
+function beginReturn(agent){if(agent.mode==='outbound'){agent.path=[agent.home];agent.index=0;agent.mode='homeward';return;}const targetDist=agent.homeDistance!==null?agent.homeDistance:routeDistanceToSide(agent.route,agent.metrics,agent.side,agent.entryZ??4.0);const forward=(targetDist-agent.distance+agent.metrics.total)%agent.metrics.total;const backward=(agent.distance-targetDist+agent.metrics.total)%agent.metrics.total;agent.direction=forward<=backward?1:-1;agent.returnTarget=targetDist;agent.mode='returnLoop';agent.path=null;agent.index=0;}
 function pClone(v){return new THREE.Vector3(v.x,0,v.z);}
 function updatePatrolAgent(agent,dt){
  const p=agent.person;
@@ -1182,7 +1182,7 @@ function updatePatrolAgent(agent,dt){
  }else if(agent.mode==='feedReturn'){
   if(advanceAgent(agent,dt)){agent.mode='station';p.root.rotation.y=Math.PI;p.armL.rotation.x=p.armR.rotation.x=p.legL.rotation.x=p.legR.rotation.x=0;const ws=document.getElementById('workerState');if(ws)ws.textContent='电脑前待命';}
  }else if(agent.mode==='outbound'){
-  if(advanceAgent(agent,dt)){agent.mode='patrol';agent.distance=routeDistanceToSide(agent.route,agent.metrics,agent.side,4.0);}
+  if(advanceAgent(agent,dt)){agent.mode='patrol';agent.distance=routeDistanceToSide(agent.route,agent.metrics,agent.side,agent.entryZ??4.0);}
  }else if(agent.mode==='patrol'){
   const nextDistance=(agent.distance+agent.speed*dt)%agent.metrics.total;
   const here=routePoint(agent.route,agent.metrics,agent.distance),next=routePoint(agent.route,agent.metrics,nextDistance);
@@ -1302,10 +1302,12 @@ function makeWorkstation(x,z,label){const g=new THREE.Group();g.position.set(x,0
 makeWorkstation(11.2,2.0,'A01 操作台');makeWorkstation(-11.2,1.9,'视觉检测操作台');
 // 产线02操作员初始站立在电脑桌旁；启动巡检后沿产线外围路线巡检。
 const line2DeskX=33,line2DeskZ=1.3;
-const line2WorkerStandZ=line2DeskZ+1.80;
-worker3=makeWorker(line2DeskX,line2WorkerStandZ);worker3.root.rotation.y=Math.PI;
+// 仅调整产线02巡检工人的待命点：放在外围巡检路线起点外侧，电脑桌保持原位。
+const line2WorkerHomeX=9.65;
+const line2WorkerStandZ=7.0;
+worker3=makeWorker(line2WorkerHomeX,line2WorkerStandZ);worker3.root.rotation.y=Math.PI;
 // 返回目标为电脑工位旁的站立点；巡检关闭后沿通道返回并保持站立。
-patrolAgents[2]=makePatrolAgent(worker3,line2PatrolRoute,{x:line2DeskX,z:line2WorkerStandZ},35.5,Math.PI*.5,0);
+patrolAgents[2]=makePatrolAgent(worker3,line2PatrolRoute,{x:line2WorkerHomeX,z:line2WorkerStandZ},9.65,Math.PI*.5,0,5.3);
 // 工人碰撞安全区：所有障碍物在实际外形尺寸上增加安全余量，按人物中心点进行连续线段采样。
 // 机床、传送带、电脑桌均作为不可穿越区域；巡检路线与返回路线都经过同一套检查。
 const patrolObstacleBoxes=[];
