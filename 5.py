@@ -307,8 +307,8 @@ function makeMachine(x,z,label){
 }
 // 参考用户提供的 CONPROFE 风格立式 CNC：白色钣金外壳、黑色双开门、斜纹通风窗、独立控制柜
 // 仅替换其余四台机床；A01 保留原模型与位置，所有机床占地中心不变。
-function makeReferenceCNC(x,z,label){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+function makeReferenceCNC(x,z,label,parent=scene){
+ const g=new THREE.Group();g.position.set(x,0,z);(parent||scene).add(g);
  const shell=mat(0xdce2e1,.42,.42),shellSide=mat(0xbfc9ca,.48,.48),baseMat=mat(0x20282c,.72,.34),
        doorMat=mat(0x20282d,.72,.28),doorInset=mat(0x10191e,.62,.34),frame=mat(0x69777b,.82,.24),
        brightSteel=mat(0xb5c0c1,.88,.22),rubber=mat(0x11171a,.12,.82),glassPanel=new THREE.MeshStandardMaterial({color:0x24434a,metalness:.3,roughness:.22,transparent:true,opacity:.58});
@@ -387,6 +387,31 @@ function makeReferenceCNC(x,z,label){
  const stopCap=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.045,24),mat(0xff5148,.12,.25));stopCap.position.set(1.76,1.54,1.64);g.add(stopCap);
  for(let i=0;i<3;i++){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.045,14,10),new THREE.MeshStandardMaterial({color:[0x22d9a5,0xf2c34a,0x3dbce8][i],emissive:[0x087c55,0x77520a,0x07536b][i]}));lamp.position.set(1.22+i*.16,1.43,1.63);g.add(lamp);}
  const knob=new THREE.Mesh(new THREE.CylinderGeometry(.09,.10,.07,24),brightSteel);knob.position.set(1.30,1.25,1.63);g.add(knob);
+ // 五轴加工舱内部：A/C 双摆角转台、支承耳轴、T 型槽、工件夹具与定位块
+ const trunnion=new THREE.Group();trunnion.position.set(0,1.18,.28);g.add(trunnion);
+ box(trunnion,0,.10,0,1.88,.20,1.28,baseMat);
+ for(const side of [-1,1]){
+  const bearing=new THREE.Mesh(new THREE.CylinderGeometry(.30,.30,.28,32),brightSteel);
+  bearing.rotation.z=Math.PI/2;bearing.position.set(side*.92,.40,0);trunnion.add(bearing);
+  const bearingCap=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.06,32),doorMat);
+  bearingCap.rotation.z=Math.PI/2;bearingCap.position.set(side*1.075,.40,0);trunnion.add(bearingCap);
+ }
+ const rotaryBase=new THREE.Mesh(new THREE.CylinderGeometry(.66,.70,.18,48),frame);
+ rotaryBase.position.set(0,.40,0);trunnion.add(rotaryBase);
+ const rotaryTop=new THREE.Mesh(new THREE.CylinderGeometry(.58,.62,.10,48),brightSteel);
+ rotaryTop.position.set(0,.54,0);trunnion.add(rotaryTop);
+ for(let k=0;k<8;k++){
+  const a=k*Math.PI/4;
+  const slot=box(trunnion,Math.cos(a)*.34,.598,Math.sin(a)*.34,.035,.012,.42,doorMat,false);
+  slot.rotation.y=-a;
+ }
+ // 虎钳底座、固定钳口、活动钳口和被加工工件
+ box(trunnion,0,.66,0,.76,.13,.48,baseMat);
+ box(trunnion,-.25,.77,0,.12,.16,.58,brightSteel);
+ box(trunnion,.25,.77,0,.12,.16,.58,brightSteel);
+ box(trunnion,0,.86,0,.34,.12,.30,mat(0x9da9aa,.82,.24));
+ const trunnionAnim=trunnion;
+ fiveAxisDynamics.push({spindle:null,trunnion:trunnionAnim,mag:null});
  // 机身侧面观察窗、散热百叶、风扇罩和检修门铰链
  box(g,1.89,2.22,-.25,.045,1.35,1.25,doorMat);
  box(g,1.92,2.22,-.25,.035,1.10,.98,glassPanel,false);
@@ -470,13 +495,13 @@ function makeReferenceCNC(x,z,label){
  const beaconAnim=beacon;
  g.userData.label=label;machineDynamics.push({spindle,beacon:beaconAnim});return g;
 }
-// 主生产线五台设备中，A01 保留；其余四台替换为参考图同类封闭式立式 CNC。
+// 正对的主产线五台机床：全部恢复原始模型，保持外观、位置与结构不变。
 const machines=[
  makeMachine(-7,4,'数控加工中心 A01'),
- makeReferenceCNC(7,4,'立式加工中心 E05'),
- makeReferenceCNC(-7,-5,'立式加工中心 F06'),
- makeReferenceCNC(0,-5,'高速钻攻中心 G07'),
- makeReferenceCNC(7,-5,'精密铣削中心 H08')
+ makeMachine(7,4,'精密检测工作站 E05'),
+ makeMachine(-7,-5,'立式加工中心 F06'),
+ makeMachine(0,-5,'高速钻攻中心 G07'),
+ makeMachine(7,-5,'精密铣削中心 H08')
 ];
 
 // 加长并前移的传送带：机床模型、位置、尺寸和朝向保持不变
@@ -894,7 +919,8 @@ function makeFiveAxisMachine(parent,x,label){
  const plate=box(g,0,3.30,1.51,1.25,.22,.035,darkShell,false);
  fiveAxisDynamics.push({spindle,trunnion,mag});return g;
 }
-for(let i=0;i<4;i++)makeFiveAxisMachine(secondaryLine,-8+i*5.3,'五轴联动加工中心 '+String(i+1).padStart(2,'0'));
+// 产线02专属四台：采用参考图白色封闭式立式 CNC 外观；不修改正对的主产线五台。
+for(let i=0;i<4;i++)makeReferenceCNC(-8+i*5.3,-3.15,'产线02立式加工中心',secondaryLine);
 // 按用户最新要求移除产线02这处黄色小立方体，保留其他设备与防护结构
 // 产线02操作工位：替代原红色方块，制作完整 CNC 数控电脑桌
 const line2Console=new THREE.Group();line2Console.position.set(10,0,2.3);secondaryLine.add(line2Console);
@@ -1230,7 +1256,7 @@ function animate(){
  // 主轴旋转及告警灯与实时转速/温度联动；机床观察门保持固定关闭
  const tele=window.twinTelemetry||{rpm:3200,temp:36.5};
  machineDynamics.forEach(d=>{d.spindle.rotation.y+=Math.max(.008,(tele.rpm||3200)/3200*.045);const hot=(tele.temp||36.5)>36.9;d.beacon.material.color.setHex(hot?0xff5a35:0x27e5a0);d.beacon.material.emissive.setHex(hot?0x8a1808:0x087c45);});
- fiveAxisDynamics.forEach((d,i)=>{d.spindle.rotation.y+=Math.max(.008,(tele.rpm||3200)/3200*.04);d.trunnion.rotation.x=Math.sin(t*.42+i*.7)*.10;d.mag.rotation.x+=.0015;});
+ fiveAxisDynamics.forEach((d,i)=>{if(d.spindle)d.spindle.rotation.y+=Math.max(.008,(tele.rpm||3200)/3200*.04);if(d.trunnion)d.trunnion.rotation.x=Math.sin(t*.42+i*.7)*.045;if(d.mag)d.mag.rotation.x+=.0015;});
  // 双人巡检沿机床外围持续行走；缺陷分拣时第一名工人短暂转头关注
  if(workerMode==='inspectReject'){worker.head.rotation.y=.48;worker.armR.rotation.x=-.25+Math.sin(t*5)*.045;workerTimer+=.016;if(workerTimer>2.8){workerMode=patrolEnabled?'patrol':'station';workerTimer=0;worker.head.rotation.y=0;}}
  patrolAgents.forEach(agent=>{if(agent)updatePatrolAgent(agent,1/60);});if(!patrolEnabled&&patrolAgents.every(agent=>agent&&agent.mode==='station')){const ws=document.getElementById('workerState');if(ws)ws.textContent='电脑前待命';}
