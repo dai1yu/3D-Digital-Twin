@@ -1164,6 +1164,22 @@ const line2PatrolRoute=[
 function routeMetrics(route){const lengths=[];let total=0;for(let i=0;i<route.length;i++){const n=route[(i+1)%route.length];const len=route[i].distanceTo(n);lengths.push(len);total+=len;}return {lengths,total};}
 function routePoint(route,metrics,distance){let d=((distance%metrics.total)+metrics.total)%metrics.total;for(let i=0;i<route.length;i++){const len=metrics.lengths[i];if(d<=len){const k=len?d/len:0;return {point:route[i].clone().lerp(route[(i+1)%route.length],k),segment:i};}d-=len;}return {point:route[0].clone(),segment:0};}
 function routeDistanceToSide(route,metrics,side,z){let best=0,bestDist=Infinity,cum=0;for(let i=0;i<route.length;i++){const a=route[i],b=route[(i+1)%route.length],dx=b.x-a.x,dz=b.z-a.z;let t=0;if(Math.abs(dx)<.001)t=Math.max(0,Math.min(1,(z-a.z)/(dz||1)));else t=Math.max(0,Math.min(1,(side-a.x)/(dx||1)));const q=a.clone().lerp(b,t),err=Math.hypot(q.x-side,q.z-z);if(err<bestDist){bestDist=err;best=cum+metrics.lengths[i]*t;}cum+=metrics.lengths[i];}return best;}
+function projectPositionToRoute(route,metrics,position){
+ let best={distance:0,point:route[0].clone(),error:Infinity},cum=0;
+ for(let i=0;i<route.length;i++){
+  const a=route[i],b=route[(i+1)%route.length],ab=b.clone().sub(a);
+  const denom=ab.lengthSq(),t=denom>1e-8?Math.max(0,Math.min(1,position.clone().sub(a).dot(ab)/denom)):0;
+  const q=a.clone().addScaledVector(ab,t),err=q.distanceTo(position);
+  if(err<best.error)best={distance:cum+metrics.lengths[i]*t,point:q,error:err};
+  cum+=metrics.lengths[i];
+ }
+ return best;
+}
+function shortestRouteDirection(from,to,total){
+ const forward=(to-from+total)%total,backward=(from-to+total)%total;
+ return forward<=backward?1:-1;
+}
+
 function setWalkPose(person,dir,phase=0){person.root.rotation.y=Math.atan2(dir.x,dir.z);const swing=Math.sin(performance.now()*.008+phase)*.34;person.armL.rotation.x=swing;person.armR.rotation.x=-swing;person.legL.rotation.x=-swing*.78;person.legR.rotation.x=swing*.78;}
 function patrolSegmentIsClear(a,b){
  const distance=a.distanceTo(b),samples=Math.max(1,Math.ceil(distance/.12));
@@ -1181,7 +1197,52 @@ function beginReturn(agent){if(agent.mode==='outbound'){agent.path=[agent.home];
 function pClone(v){return new THREE.Vector3(v.x,0,v.z);}
 function updatePatrolAgent(agent,dt){
  const p=agent.person;
- if(agent.mode==='feedOutbound'){
+ if(agent.mode==='feedJoinRoute'){
+  if(advanceAgent(agent,dt)){
+   agent.distance=agent.feedResumeDistance;
+   agent.direction=shortestRouteDirection(agent.distance,agent.feedRouteTargetDistance,agent.metrics.total);
+   agent.mode='feedRouteOutbound';
+  }
+ }else if(agent.mode==='feedRouteOutbound'){
+  const diff=agent.direction>0?(agent.feedRouteTargetDistance-agent.distance+agent.metrics.total)%agent.metrics.total:(agent.distance-agent.feedRouteTargetDistance+agent.metrics.total)%agent.metrics.total;
+  const step=Math.min(diff,agent.speed*dt);
+  const nextDistance=(agent.distance+agent.direction*step+agent.metrics.total)%agent.metrics.total;
+  const next=routePoint(agent.route,agent.metrics,nextDistance);
+  if(patrolSegmentIsClear(p.root.position,next.point)){
+   agent.distance=nextDistance;
+   const look=routePoint(agent.route,agent.metrics,agent.distance+agent.direction*.12).point,dir=look.sub(next.point);
+   p.root.position.copy(next.point);setWalkPose(p,dir,agent.phase);
+   if(diff<=step+.001){
+    p.root.position.copy(agent.feedRouteTargetPoint);
+    agent.distance=agent.feedRouteTargetDistance;
+    agent.mode='feedStation';p.armL.rotation.x=p.armR.rotation.x=p.legL.rotation.x=p.legR.rotation.x=0;
+    feedAttendantReady=true;feedSpawnTimer=FEED_INTERVAL;
+    const ws=document.getElementById('workerState');if(ws)ws.textContent='上料端值守';
+   }
+  }else{p.armL.rotation.x=p.armR.rotation.x=0;}
+ }else if(agent.mode==='feedReturnJoin'){
+  if(advanceAgent(agent,dt)){
+   const current=projectPositionToRoute(agent.route,agent.metrics,p.root.position);
+   agent.distance=current.distance;
+   agent.direction=shortestRouteDirection(agent.distance,agent.feedReturnTargetDistance,agent.metrics.total);
+   agent.mode='feedRouteReturn';
+  }
+ }else if(agent.mode==='feedRouteReturn'){
+  const diff=agent.direction>0?(agent.feedReturnTargetDistance-agent.distance+agent.metrics.total)%agent.metrics.total:(agent.distance-agent.feedReturnTargetDistance+agent.metrics.total)%agent.metrics.total;
+  const step=Math.min(diff,agent.speed*dt);
+  const nextDistance=(agent.distance+agent.direction*step+agent.metrics.total)%agent.metrics.total;
+  const next=routePoint(agent.route,agent.metrics,nextDistance);
+  if(patrolSegmentIsClear(p.root.position,next.point)){
+   agent.distance=nextDistance;
+   const look=routePoint(agent.route,agent.metrics,agent.distance+agent.direction*.12).point,dir=look.sub(next.point);
+   p.root.position.copy(next.point);setWalkPose(p,dir,agent.phase);
+   if(diff<=step+.001){
+    agent.distance=agent.feedReturnTargetDistance;
+    agent.direction=agent.feedResumeDirection||1;
+    agent.mode='patrol';agent.feedWasPatrolling=false;
+   }
+  }else{p.armL.rotation.x=p.armR.rotation.x=0;}
+ }else if(agent.mode==='feedOutbound'){
   if(advanceAgent(agent,dt)){agent.mode='feedStation';p.root.rotation.y=-Math.PI/2;p.armL.rotation.x=p.armR.rotation.x=p.legL.rotation.x=p.legR.rotation.x=0;feedAttendantReady=true;feedSpawnTimer=FEED_INTERVAL;const ws=document.getElementById('workerState');if(ws)ws.textContent='上料端值守';}
  }else if(agent.mode==='feedStation'){
   p.armL.rotation.x=p.armR.rotation.x=p.legL.rotation.x=p.legR.rotation.x=0;
@@ -1340,15 +1401,40 @@ feedAttendantAgent=patrolAgents.filter(Boolean).reduce((best,agent)=>{
 },null)?.agent||null;
 function beginFeedAttendant(agent){
  if(!agent)return;
- // 从右侧工位沿传送带外侧通道走到上料端，不跨越传送带或机床。
+ // 如果工人正在设备巡检，先接入其当前巡检路线，再沿路线前往传送带上料端，
+ // 不从当前位置直接切直线穿越设备；记录原巡检位置，供零件检测结束后接回路线。
+ if(agent.mode==='patrol'){
+  const current=projectPositionToRoute(agent.route,agent.metrics,agent.person.root.position);
+  const feedTarget=projectPositionToRoute(agent.route,agent.metrics,new THREE.Vector3(12.2,0,BELT_Z));
+  agent.feedWasPatrolling=true;
+  agent.feedResumeDistance=current.distance;
+  agent.feedResumeDirection=agent.direction||1;
+  agent.feedResumePoint=current.point.clone();
+  agent.feedRouteTargetDistance=feedTarget.distance;
+  agent.feedRouteTargetPoint=feedTarget.point.clone();
+  agent.path=[current.point.clone()];agent.index=0;agent.mode='feedJoinRoute';
+  return;
+ }
  const staging=new THREE.Vector3(12.2,0,4.0);
  const feedStand=new THREE.Vector3(12.2,0,BELT_Z);
+ agent.feedWasPatrolling=false;
  agent.path=[staging,feedStand];agent.index=0;agent.mode='feedOutbound';
 }
 function beginFeedAttendantReturn(agent){
  if(!agent)return;
  feedAttendantReady=false;
- // 沿原路反向返回电脑工位；已走到上料端时先退回通道，再回到工位。
+ if(agent.feedWasPatrolling){
+  const current=projectPositionToRoute(agent.route,agent.metrics,agent.person.root.position);
+  agent.distance=current.distance;
+  agent.feedReturnTargetDistance=agent.feedResumeDistance;
+  agent.direction=shortestRouteDirection(agent.distance,agent.feedReturnTargetDistance,agent.metrics.total);
+  if(current.error>.04){
+   agent.path=[current.point.clone()];agent.index=0;agent.mode='feedReturnJoin';
+  }else{
+   agent.mode='feedRouteReturn';
+  }
+  return;
+ }
  agent.path=[new THREE.Vector3(12.2,0,4.0),agent.home.clone()];agent.index=0;agent.mode='feedReturn';
 }
 box(scene,0,.35,-8.1,29,.22,.38,ductMat);for(let x=-14;x<=14;x+=2)box(scene,x,.48,-8.1,.045,.08,.42,steel,false);
