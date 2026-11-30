@@ -364,6 +364,73 @@ function makeMachine(x,z,label){
   box(g,.45,.98,1.385,.52,.045,.012,yellow,false);
   box(g,0,.96,1.43,2.55,.10,.16,dark);
   for(let i=0;i<5;i++)box(g,-1.55+i*.16,.83,-1.30,.09,.22,.025,steel,false);
+  // ===== 高精细真实CNC外观：只增强这五台机床 =====
+  const doorDark=mat(0x26333a,.78,.30),doorEdge=mat(0x111b20,.72,.34);
+  const pane=new THREE.MeshStandardMaterial({color:0x52717a,metalness:.42,roughness:.20,transparent:true,opacity:.72,side:THREE.DoubleSide});
+  const brushed=mat(0x9aa9ab,.88,.24),rubber=mat(0x080f13,.08,.9),panelWhite=mat(0xb8c3c4,.48,.42);
+  const amber=mat(0xf0ad32,.28,.26,0x382000),red=mat(0xe43c36,.2,.26,0x3a0805);
+  const B=(x,y,z,w,h,d,m,cast=false)=>box(g,x,y,z,w,h,d,m,cast);
+  const C=(x,y,z,r,h,m,rx=Math.PI/2)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),m);o.rotation.x=rx;o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
+  // 深色双扇滑门及厚重门板
+  B(0,2.02,1.365,2.78,1.82,.12,doorEdge);
+  for(const cx of [-.685,.685]){
+    B(cx,2.02,1.438,1.30,1.68,.055,doorDark);
+    B(cx,2.02,1.474,1.13,1.43,.025,rubber);
+    B(cx,2.02,1.492,1.075,1.365,.018,pane);
+    for(const xx of [cx-.575,cx+.575])B(xx,2.02,1.505,.055,1.55,.055,trimMachine);
+    for(const yy of [1.245,2.795])B(cx,yy,1.505,1.20,.055,.055,trimMachine);
+    // 4列×5行分格玻璃，独立压条形成真实观察窗网格
+    for(let c=1;c<4;c++)B(cx-.575+c*.2875,2.02,1.516,.027,1.39,.035,doorEdge);
+    for(let r=1;r<5;r++)B(cx,1.34+r*.272,1.516,1.12,.028,.035,doorEdge);
+    for(const xx of [cx-.55,cx+.55])for(const yy of [1.30,2.74])C(xx,yy,1.535,.026,.018,boltMat);
+  }
+  B(0,2.02,1.535,.075,1.72,.10,doorEdge);
+  B(-1.31,2.02,1.49,.075,1.74,.10,trimMachine);B(1.31,2.02,1.49,.075,1.74,.10,trimMachine);
+  B(0,1.145,1.49,2.72,.075,.13,doorEdge);B(0,2.895,1.49,2.72,.075,.13,trimMachine);
+  // 上下滑轨、门底导向滚轮和防屑挡板
+  B(0,1.075,1.57,2.90,.075,.20,steel);B(0,2.965,1.48,2.90,.065,.18,dark);
+  for(const xx of [-1.12,-.72,.72,1.12]){C(xx,1.075,1.66,.075,.10,dark);B(xx,1.13,1.58,.16,.035,.18,brushed);}
+  // 两根弧形金属拉手、安装座和锁芯
+  for(const xx of [-.18,.18]){
+    const cv=new THREE.CatmullRomCurve3([new THREE.Vector3(xx,2.34,1.60),new THREE.Vector3(xx-.045,2.29,1.67),new THREE.Vector3(xx-.075,2.16,1.69),new THREE.Vector3(xx-.075,1.91,1.69),new THREE.Vector3(xx-.025,1.79,1.67)]);
+    const grip=new THREE.Mesh(new THREE.TubeGeometry(cv,28,.035,12,false),brushed);grip.castShadow=true;g.add(grip);
+    for(const yy of [1.80,2.32]){C(xx,yy,1.585,.085,.055,doorEdge);C(xx,yy,1.622,.045,.018,brushed);}
+    C(xx,1.69,1.60,.052,.045,dark);C(xx,1.69,1.632,.025,.012,boltMat);
+  }
+  // 独立电控柜与折边柜门
+  B(1.94,1.98,1.35,.62,2.22,.18,doorEdge);B(1.94,1.98,1.455,.55,2.12,.055,dark);
+  B(1.94,3.12,1.43,.58,.10,.24,trimMachine);B(1.94,.88,1.43,.58,.10,.24,trimMachine);
+  // 液晶屏：金属边框、状态栏、界面分区
+  B(1.94,2.52,1.535,.48,.66,.075,brushed);B(1.94,2.52,1.578,.415,.575,.018,screenMat);
+  B(1.94,2.73,1.592,.37,.035,.008,glow);
+  for(let j=0;j<5;j++)B(1.83+(j%2)*.15,2.62-Math.floor(j/2)*.075,1.594,.12,.012,.006,screenGlow);
+  for(let j=0;j<4;j++)B(1.82+j*.075,2.29,1.594,.052,.035,.008,trimMachine);
+  // 独立实体数字键、功能键与软键
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++)B(1.79+c*.095,2.10-r*.095,1.585,.068,.065,.035,(r===0&&c===0)?glow:trimMachine);
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++)B(2.00+c*.075,1.78-r*.075,1.585,.052,.052,.03,brushed);
+  // 急停蘑菇头、复位按钮、模式旋钮和三色状态灯
+  C(2.12,1.50,1.60,.105,.075,red);const cap=new THREE.Mesh(new THREE.SphereGeometry(.105,20,12),red);cap.scale.set(1,.48,1);cap.position.set(2.12,1.54,1.64);g.add(cap);
+  C(1.79,1.50,1.59,.072,.06,amber);C(1.94,1.31,1.59,.09,.055,dark);C(1.94,1.31,1.625,.052,.025,brushed);
+  for(let i=0;i<3;i++){const l=new THREE.Mesh(new THREE.CircleGeometry(.027,16),new THREE.MeshBasicMaterial({color:[0x22e8b4,0xffc34d,0xff5555][i]}));l.position.set(1.78+i*.13,1.17,1.62);g.add(l);}
+  // 柜体底部电缆接头与柔性电缆
+  for(let i=0;i<2;i++){C(1.78+i*.20,.83,1.53,.055,.10,dark,0);const cc=new THREE.CatmullRomCurve3([new THREE.Vector3(1.78+i*.20,.80,1.54),new THREE.Vector3(1.82+i*.20,.55,1.62),new THREE.Vector3(1.65+i*.22,.35,1.58),new THREE.Vector3(1.42+i*.25,.30,1.52)]);g.add(new THREE.Mesh(new THREE.TubeGeometry(cc,20,.018,8,false),yellow));}
+  // 左侧维护舱、检修门缝、通风百叶和铰链
+  B(-1.79,2.10,-.25,.085,1.45,1.45,doorEdge);B(-1.845,2.10,-.25,.025,1.30,1.30,panelWhite);B(-1.865,2.10,-.25,.018,1.18,1.18,trimMachine);
+  for(let i=0;i<9;i++)B(-1.88,1.64+i*.115,-.25,.025,.035,.88,dark);
+  for(const yy of [1.48,2.72])for(const zz of [-.78,.28])B(-1.89,yy,zz,.03,.07,.07,brushed);
+  // 顶部排风罩、风道格栅、吊装耳
+  B(0,3.37,-.72,1.18,.12,.82,dark);B(0,3.44,-.72,1.02,.045,.68,trimMachine);
+  for(let i=0;i<8;i++)B(-.40+i*.115,3.47,-.72,.035,.018,.48,doorEdge);
+  for(const xx of [-1.45,1.45]){B(xx,3.31,-.86,.20,.12,.28,steel);C(xx,3.39,-.86,.055,.06,dark,0);}
+  // 两侧检修盖板、螺栓阵列和底部排屑口
+  for(const side of [-1,1]){B(side*1.77,1.48,-.90,.035,.52,.68,trimMachine);B(side*1.795,1.48,-.90,.018,.40,.55,dark);for(let r=0;r<3;r++)for(let c=0;c<3;c++)C(side*1.82,1.31+r*.16,-1.13+c*.18,.018,.018,boltMat);B(side*1.78,2.90,-.45,.035,.30,.70,dark);}
+  B(0,.91,1.53,2.55,.13,.20,doorEdge);B(0,.84,1.60,2.35,.035,.07,steel);
+  for(let i=0;i<12;i++)B(-.92+i*.167,.82,1.645,.075,.025,.025,dark);
+  // 型号铭牌、警示标识、机脚调平螺杆与减震垫
+  B(-1.22,3.02,1.37,.72,.24,.055,dark);B(-1.22,3.02,1.405,.62,.15,.018,brushed);B(-1.22,3.02,1.418,.50,.035,.008,doorEdge);
+  B(0,.99,1.70,.68,.16,.035,dark);B(0,.99,1.723,.52,.075,.012,amber);
+  for(const xx of [-1.48,1.48])for(const zz of [-1.05,1.05]){C(xx,.12,zz,.10,.22,brushed,0);C(xx,.045,zz,.23,.07,rubber,0);}
+
   g.userData.label=label;machineDynamics.push({spindle,beacon});return g;
 }
 // 主生产线：传送带直接对接机床进料侧，机械臂位于交接工位
