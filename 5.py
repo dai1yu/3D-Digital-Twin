@@ -1304,10 +1304,12 @@ makeWorkstation(11.2,2.0,'A01 操作台');makeWorkstation(-11.2,1.9,'视觉检�
 const line2DeskX=23,line2DeskZ=1.3;
 // 产线02电脑与对应工人一起移至产线中段；工人站在电脑桌前方的安全通道。
 const line2WorkerHomeX=23;
-const line2WorkerStandZ=4.2;
+const line2WorkerStandZ=3.05;
 worker3=makeWorker(line2WorkerHomeX,line2WorkerStandZ);worker3.root.rotation.y=Math.PI;
 // 返回目标为电脑工位旁的站立点；巡检关闭后沿通道返回并保持站立。
 patrolAgents[2]=makePatrolAgent(worker3,line2PatrolRoute,{x:line2WorkerHomeX,z:line2WorkerStandZ},23,Math.PI*.5,null);
+// 02产线从电脑前方新站位沿直线走到外围路线接入点，避免路线起步时跳位。
+patrolAgents[2].entryZ=5.3;
 // 工人碰撞安全区：所有障碍物在实际外形尺寸上增加安全余量，按人物中心点进行连续线段采样。
 // 机床、传送带、电脑桌均作为不可穿越区域；巡检路线与返回路线都经过同一套检查。
 const patrolObstacleBoxes=[];
