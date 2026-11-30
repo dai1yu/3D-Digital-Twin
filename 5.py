@@ -760,7 +760,7 @@ const rejectBin=new THREE.Group();rejectBin.position.set(-1.1,0,11.75);scene.add
 const rbBody=mat(0x303b40,.72,.38),rbPanel=mat(0x202a2e,.62,.44),rbRim=mat(0xb2bdbe,.88,.24),rbRed=mat(0xc52b32,.48,.36),rbYellow=mat(0xf0bd32,.42,.48);
 // 深红色厚钢板箱体、底部承重框架和四角立柱
 box(rejectBin,0,.76,0,2.55,1.34,2.05,rbBody);
-box(rejectBin,0,.16,0,2.68,.22,2.18,baseMat);
+box(rejectBin,0,.16,0,2.68,.22,2.18,rbBody);
 for(const xx of [-1.20,1.20])for(const zz of [-.96,.96]){
  box(rejectBin,xx,.78,zz,.12,1.42,.12,rbRim);
  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.12,20),rubberMachine);wheel.rotation.z=Math.PI/2;wheel.position.set(xx,.15,zz);rejectBin.add(wheel);
