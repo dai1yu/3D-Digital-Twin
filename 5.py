@@ -104,6 +104,545 @@ background:rgba(3,35,44,.94);border:1px solid #16d9df;box-shadow:0 0 20px #087b8
  .bottom{left:8px;right:8px;gap:5px}.bottom-card{padding:9px 7px}
  .bottom-card strong{font-size:17px}.brand{font-size:17px}
 }
+
+/* ===== 完整自动对刀演示样式（从 Classroom-Digital-Twin/1.py 移植） ===== */
+
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04131e;color:#d9faff;font-family:"Microsoft YaHei","Noto Sans SC",Arial,sans-serif}
+:root{--cyan:#16d9df;--blue:#168ba8;--line:rgba(26,220,230,.48);--panel:rgba(3,24,34,.86)}
+#app{position:relative;width:100vw;height:100vh;min-height:680px;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,rgba(0,111,132,.20),transparent 56%),linear-gradient(180deg,#061724 0%,#06121b 100%)}
+#scene{position:absolute;inset:0;width:100%;height:100%;z-index:0;display:block}
+.topbar{position:absolute;z-index:5;left:0;right:0;top:0;height:68px;background:linear-gradient(180deg,rgba(3,19,29,.98),rgba(3,19,29,.62));border-bottom:1px solid rgba(31,214,224,.35);display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+.brand{font-size:23px;font-weight:800;letter-spacing:4px;color:#dffcff;text-shadow:0 0 15px #00d9e9}
+.brand small{display:block;font-size:9px;letter-spacing:2.5px;color:#56b8c4;margin-top:4px;font-weight:400}
+.top-actions{display:flex;align-items:center;gap:8px}
+.top-btn{border:1px solid rgba(31,219,226,.55);background:rgba(0,128,145,.18);color:#9ffaff;padding:8px 13px;cursor:pointer;font-size:11px;letter-spacing:1px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.top-btn.active,.top-btn:hover{background:rgba(0,205,210,.35);box-shadow:0 0 14px rgba(0,224,230,.28)}
+.clock{font-size:11px;color:#83cbd2;margin-left:10px;min-width:135px;text-align:right}
+.corner{position:absolute;z-index:2;top:78px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:2px;color:#3295a7;text-shadow:0 0 8px #087b8e;white-space:nowrap}
+.panel{position:absolute;z-index:3;width:248px;background:linear-gradient(135deg,rgba(3,26,37,.93),rgba(3,18,29,.82));border:1px solid var(--line);box-shadow:0 0 20px rgba(0,207,222,.10),inset 0 0 22px rgba(0,150,170,.08);padding:12px 13px 11px;backdrop-filter:blur(8px)}
+.panel:before,.panel:after{content:"";position:absolute;width:34px;height:2px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.panel:before{left:-1px;top:-1px}.panel:after{right:-1px;bottom:-1px}
+.left{left:15px;top:88px;bottom:108px;overflow:auto;scrollbar-width:thin;scrollbar-color:#176477 transparent}
+.right{right:15px;top:88px;bottom:108px;overflow:auto;scrollbar-width:thin;scrollbar-color:#176477 transparent}
+.panel-title{font-size:14px;letter-spacing:1px;color:#b8faff;border-bottom:1px solid rgba(38,211,221,.32);padding:0 0 9px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.panel-title span{font-size:9px;color:#5bcbd3;letter-spacing:1px;font-weight:400}
+.section-label{font-size:10px;color:#57c8d1;margin:11px 0 7px;display:flex;align-items:center;gap:7px}
+.section-label:before{content:"";width:5px;height:5px;background:#19dce2;box-shadow:0 0 8px #19dce2}
+.device{display:flex;justify-content:space-between;align-items:center;padding:7px 7px;margin:5px 0;border:1px solid rgba(27,170,185,.18);background:rgba(12,73,86,.18);font-size:10px;color:#b8dfe3;cursor:pointer}
+.device:hover,.device.selected{border-color:#14dce3;background:rgba(0,175,190,.22);color:#e1ffff}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:7px;background:#23e7a5;box-shadow:0 0 8px #23e7a5}
+.dot.warn{background:#ffba45;box-shadow:0 0 8px #ffba45}.dot.off{background:#768a91;box-shadow:none}
+.status{color:#39e9bd;font-size:9px}.status.warn{color:#ffc15b}.status.off{color:#a1afb4}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.metric{padding:8px 8px;background:rgba(10,72,86,.28);border:1px solid rgba(27,184,195,.23);min-height:61px}
+.metric label{display:block;color:#6dbbc4;font-size:9px;margin-bottom:6px}
+.metric strong{font-size:18px;color:#d7ffff;font-weight:600}.metric em{font-size:9px;color:#4de0d9;font-style:normal;margin-left:3px}
+.bar-row{margin:9px 0;font-size:9px;color:#8ecbd0;display:grid;grid-template-columns:55px 1fr 30px;gap:6px;align-items:center}
+.bar{height:5px;background:rgba(125,190,197,.18);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#087c9b,#22e6d9);box-shadow:0 0 8px #14cfd9}
+.ring-wrap{display:flex;align-items:center;gap:11px;padding:5px 1px}
+.ring{width:72px;height:72px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#14d9db 0 94%,#16667a 94% 100%);position:relative}
+.ring:after{content:"";position:absolute;inset:7px;background:#09202a;border-radius:50%}.ring b{z-index:1;font-size:17px;color:#e1ffff;font-weight:600}
+.ring-info{font-size:9px;color:#7fc4cb;line-height:1.9}.ring-info strong{font-size:13px;color:#d9ffff}
+.chart{height:112px;width:100%;display:block}
+.chart-labels{display:flex;justify-content:space-between;color:#5d9eaa;font-size:8px;margin-top:-2px}
+.alert{border-left:3px solid #ffba45;background:rgba(16,44,59,.75);padding:7px 7px;margin:6px 0;font-size:9px;color:#a9d5dc;line-height:1.5}
+.alert.ok{border-left-color:#21dba9}.alert.red{border-left-color:#ff5964}
+.camera{height:150px;border:1px solid rgba(31,214,224,.48);position:relative;overflow:hidden;background:linear-gradient(180deg,#1d3944 0%,#36545a 46%,#172d37 47%,#0b202b 100%);box-shadow:inset 0 0 24px rgba(0,0,0,.55)}
+.camera:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(39,130,146,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(39,130,146,.22) 1px,transparent 1px);background-size:19px 19px}
+.cam-machine{position:absolute;bottom:22px;width:24%;height:58px;background:linear-gradient(135deg,#b9c8c9 0%,#627c84 42%,#243e49 100%);border:1px solid #9acbd2;box-shadow:0 0 12px rgba(0,220,230,.15);clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
+.cam-machine:after{content:"";position:absolute;left:16%;right:16%;top:8px;height:27px;background:linear-gradient(145deg,#102d39,#06151e);border:2px solid #9bb8bd;box-shadow:inset 0 0 8px #08788c}
+.cam-label{position:absolute;top:7px;left:8px;font-size:8px;color:#ff6975;text-shadow:0 0 5px #ff2438}.cam-time{position:absolute;bottom:5px;right:8px;font-size:8px;color:#a5dce2}
+.bottom{position:absolute;z-index:4;left:15px;right:15px;bottom:10px;height:78px;display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr 1.25fr;gap:8px}
+.bottom-card{background:linear-gradient(135deg,rgba(3,28,41,.94),rgba(4,22,34,.86));border:1px solid rgba(28,179,195,.38);padding:10px 12px;position:relative;box-shadow:0 0 12px rgba(0,180,200,.06)}
+.bottom-card label{display:block;color:#6dbbc4;font-size:9px;margin-bottom:7px}.bottom-card strong{font-size:20px;color:#d9ffff;font-weight:600}.bottom-card small{font-size:9px;color:#45c9d6;margin-left:4px}
+.bottom-card:first-child strong{font-size:19px}.bottom-card:last-child strong{color:#39e8b6}
+.bottom-card .spark{position:absolute;right:14px;top:27px;color:#18d9df;font-size:20px}
+.actionbar{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:105px;display:flex;gap:7px}
+.action{border:1px solid rgba(31,219,226,.62);background:rgba(3,38,54,.92);color:#bffaff;padding:8px 14px;font-size:10px;letter-spacing:1px;cursor:pointer}
+.action:hover,.action.active{background:rgba(0,173,190,.35);box-shadow:0 0 12px rgba(0,220,230,.25)}
+.toast{position:absolute;z-index:10;left:50%;top:82px;transform:translateX(-50%);padding:9px 18px;background:rgba(4,42,55,.96);border:1px solid #1bbdca;color:#cfffff;font-size:11px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.legend{position:absolute;z-index:2;left:50%;top:112px;transform:translateX(-50%);font-size:9px;color:#77b9c4;letter-spacing:1px;white-space:nowrap}
+
+.video-demo-entry{margin-top:13px;padding:9px 10px;border:1px solid rgba(31,219,226,.48);background:linear-gradient(100deg,rgba(0,128,145,.24),rgba(5,38,52,.65));display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;color:#c9fbff;font-size:10px;transition:.2s}
+.video-demo-entry:hover{border-color:#20e8ed;background:rgba(0,170,190,.30);box-shadow:0 0 13px rgba(0,220,230,.18)}
+.video-demo-entry .demo-left{display:flex;align-items:center;gap:8px}
+.video-demo-entry .demo-play{width:27px;height:27px;border:1px solid rgba(36,224,232,.65);border-radius:50%;display:grid;place-items:center;color:#27e5e8;font-size:12px}
+.video-demo-entry small{display:block;color:#69b9c4;font-size:8px;margin-top:3px}
+.video-modal-mask{display:none;position:absolute;z-index:30;inset:0;background:rgba(0,7,13,.84);align-items:center;justify-content:center;padding:24px}
+.video-modal-mask.show{display:flex}
+.video-modal{width:min(900px,94vw);max-height:90vh;overflow:auto;background:linear-gradient(145deg,#092b3b,#061925);border:1px solid rgba(31,219,226,.72);box-shadow:0 0 34px rgba(0,190,210,.24);padding:16px}
+.video-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(31,219,226,.28);padding-bottom:11px;margin-bottom:12px}
+.video-modal-title{font-size:14px;color:#d7ffff;letter-spacing:1px}
+.video-modal-sub{font-size:9px;color:#68b9c5;margin-top:4px}
+.video-close{border:1px solid rgba(31,219,226,.45);background:rgba(0,90,110,.22);color:#bffaff;font-size:18px;width:32px;height:32px;cursor:pointer}
+.video-stage{background:#020a10;border:1px solid rgba(31,219,226,.25);min-height:220px;display:grid;place-items:center}
+.video-stage video{display:block;width:100%;max-height:66vh;background:#000}
+.video-empty{padding:42px 18px;text-align:center;color:#8bcbd2;font-size:12px;line-height:2}
+.video-empty b{display:block;color:#d7ffff;font-size:14px;margin-bottom:8px}
+.video-hint{font-size:10px;color:#72b9c2;line-height:1.8;margin-top:10px}
+.video-hint code{color:#b9ffff;background:rgba(0,0,0,.25);padding:2px 5px}
+@media(max-width:760px){.video-modal-mask{padding:8px}.video-modal{padding:10px}.video-stage{min-height:180px}}
+
+.modal-mask{display:none;position:absolute;z-index:20;inset:0;background:rgba(0,8,14,.72);align-items:center;justify-content:center}
+.modal-mask.show{display:flex}.modal{width:min(520px,90vw);background:#082638;border:1px solid #20c9d6;box-shadow:0 0 30px #08798b;padding:18px}
+.modal-head{display:flex;justify-content:space-between;border-bottom:1px solid #1b6677;padding-bottom:10px;color:#cfffff}
+.modal-body{font-size:12px;line-height:2;color:#a9d5dc}.close-btn{background:none;border:0;color:#8fefff;font-size:18px;cursor:pointer}
+@media(max-width:1050px){.panel{width:220px}.left{left:8px}.right{right:8px}.top-actions{gap:4px}.top-btn{padding:7px 8px;font-size:9px}.brand{font-size:18px}.bottom{left:8px;right:8px;gap:5px}.bottom-card{padding:8px}.bottom-card strong{font-size:16px}}
+@media(max-width:760px){.topbar{height:58px;padding:0 10px}.brand{font-size:14px;letter-spacing:1px}.brand small{font-size:7px}.top-actions .top-btn{display:none}.clock{font-size:9px;min-width:110px}.panel{width:185px;padding:9px}.left{top:76px;bottom:100px}.right{top:76px;bottom:100px}.panel-title{font-size:11px}.device{font-size:8px;padding:5px}.metric strong{font-size:14px}.bottom{height:70px;bottom:8px}.bottom-card label{font-size:7px}.bottom-card strong{font-size:12px}.bottom-card small{font-size:7px}.actionbar{bottom:83px}.action{padding:6px 8px;font-size:8px}.corner,.legend{display:none}}
+
+/* ===== 面板精细化升级：层次、信息密度与可读性 ===== */
+.panel{
+  width:286px;padding:15px 15px 14px;
+  background:
+    linear-gradient(145deg,rgba(7,34,48,.96),rgba(3,17,29,.94) 62%,rgba(4,27,39,.96));
+  border:1px solid rgba(49,210,221,.38);
+  border-radius:3px;
+  box-shadow:0 14px 38px rgba(0,0,0,.34),0 0 24px rgba(0,198,214,.09),inset 0 1px 0 rgba(180,250,255,.06);
+  backdrop-filter:blur(14px);
+}
+.panel:before,.panel:after{width:48px;height:2px;background:linear-gradient(90deg,#1ce4e7,#1686a4);box-shadow:0 0 12px rgba(22,217,223,.7)}
+.left,.right{top:86px;bottom:108px;scrollbar-width:thin;scrollbar-color:rgba(29,176,192,.55) transparent}
+.panel-title{
+  position:relative;font-size:14px;font-weight:700;letter-spacing:1.5px;
+  padding:1px 0 12px 11px;margin-bottom:12px;
+  border-bottom:1px solid rgba(49,190,203,.25);
+  color:#e0fbff;text-shadow:0 0 12px rgba(34,209,222,.18)
+}
+.panel-title:before{content:"";position:absolute;left:0;top:2px;bottom:13px;width:3px;background:linear-gradient(180deg,#39f3ec,#167eaa);box-shadow:0 0 10px #13cbd8}
+.panel-title span{font-size:8px;color:#6faeb9;letter-spacing:1.2px}
+.section-label{
+  margin:15px 0 8px;font-size:10px;font-weight:700;letter-spacing:1px;color:#8bdde3;
+}
+.section-label:before{width:4px;height:12px;border-radius:2px;box-shadow:0 0 9px #19dce2}
+.device{
+  position:relative;min-height:46px;padding:8px 9px;margin:5px 0;
+  border:1px solid rgba(72,154,169,.18);border-radius:3px;
+  background:linear-gradient(100deg,rgba(13,57,71,.50),rgba(7,34,48,.48));
+  transition:background .18s,border-color .18s,transform .18s,box-shadow .18s;
+}
+.device:hover{transform:translateX(2px);border-color:rgba(42,219,226,.55);box-shadow:0 0 14px rgba(0,196,211,.10)}
+.device.selected{
+  border-color:rgba(44,235,229,.75);
+  background:linear-gradient(100deg,rgba(0,144,158,.30),rgba(10,49,65,.72));
+  box-shadow:inset 3px 0 0 #1de1df,0 0 16px rgba(0,196,211,.12);
+}
+.device>span{display:flex;align-items:center;min-width:0;font-size:10px}
+.device .dot{width:7px;height:7px;flex:none;margin-right:9px}
+.device b.status{font-size:9px;white-space:nowrap;padding:3px 6px;border-radius:2px;background:rgba(24,201,147,.10)}
+.device b.status.warn{background:rgba(255,186,69,.12)}
+
+.device b.status.ready{color:#70e8c4;background:rgba(24,201,147,.12);border:1px solid rgba(48,220,168,.20)}
+.device .dot.ready{background:#25dfad;box-shadow:0 0 9px rgba(37,223,173,.85)}
+.equipment-toggle{cursor:pointer;user-select:none;min-height:26px;transition:color .18s}
+.equipment-toggle:hover{color:#c9ffff}
+.equipment-toggle-title{font-weight:700}
+.equipment-toggle .section-note{pointer-events:none}
+.toggle-caret{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;margin-left:8px;border:1px solid rgba(56,198,207,.30);border-radius:3px;color:#70e4e4;font-size:15px;transition:transform .22s,background .22s}
+.equipment-toggle[aria-expanded="true"] .toggle-caret{transform:rotate(180deg);background:rgba(19,169,181,.15)}
+.equipment-list{display:grid;gap:5px;overflow:hidden;animation:equipmentDrop .24s ease-out}
+.equipment-list[hidden]{display:none}
+@keyframes equipmentDrop{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+.diagnostic-box{padding:12px;border:1px solid rgba(48,174,188,.24);border-radius:3px;background:linear-gradient(145deg,rgba(8,48,63,.65),rgba(4,24,37,.76))}
+.diagnostic-head{display:flex;align-items:center;gap:9px;margin-bottom:10px;color:#d9fbff;font-weight:700}
+.diagnostic-pulse{width:9px;height:9px;border-radius:50%;background:#ffbf58;box-shadow:0 0 0 0 rgba(255,191,88,.5);animation:diagnosticPulse 1.1s infinite}
+.diagnostic-pulse.done{background:#2de0ad;animation:none;box-shadow:0 0 9px rgba(45,224,173,.7)}
+@keyframes diagnosticPulse{70%{box-shadow:0 0 0 8px rgba(255,191,88,0)}100%{box-shadow:0 0 0 0 rgba(255,191,88,0)}}
+.diagnostic-steps{display:grid;gap:7px;margin:10px 0}
+.diagnostic-step{display:flex;justify-content:space-between;gap:10px;padding:7px 8px;border:1px solid rgba(72,148,161,.15);background:rgba(5,32,45,.42);font-size:11px;color:#9fcbd0}
+.diagnostic-step b{font-size:10px;color:#ffc66e;white-space:nowrap}
+.diagnostic-step b.pass{color:#5be0b5}
+.diagnostic-progress{height:5px;border-radius:6px;background:rgba(117,172,181,.15);overflow:hidden;margin-top:10px}
+.diagnostic-progress i{display:block;width:18%;height:100%;border-radius:6px;background:linear-gradient(90deg,#e5a747,#2ce0b0);transition:width .45s}
+.diagnostic-result{margin-top:10px;padding:9px;border-left:3px solid #2bdca9;background:rgba(27,164,125,.10);color:#a9f2d9;font-size:11px;line-height:1.8}
+
+.dispatch-report{position:relative;overflow:hidden;padding:17px;border:1px solid rgba(48,190,199,.28);border-radius:4px;background:radial-gradient(ellipse at 85% 0%,rgba(14,169,179,.16),transparent 42%),linear-gradient(145deg,rgba(8,48,63,.82),rgba(4,23,36,.92))}
+.dispatch-report:after{content:"";position:absolute;right:-35px;top:-45px;width:140px;height:140px;border:1px solid rgba(50,217,220,.13);border-radius:50%;box-shadow:0 0 0 14px rgba(50,217,220,.025),0 0 0 30px rgba(50,217,220,.018);pointer-events:none}
+.dispatch-success{display:flex;align-items:center;gap:10px;margin-bottom:14px;color:#dfffff;font-size:16px;font-weight:700}
+.dispatch-check{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:50%;background:rgba(35,213,161,.14);border:1px solid rgba(47,230,177,.45);color:#5df0bd;font-size:18px;box-shadow:0 0 15px rgba(34,218,166,.13)}
+.dispatch-subtitle{margin:0 0 13px;color:#79b9c3;font-size:11px;line-height:1.8}
+.attendance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.attendance-item{padding:12px 6px;text-align:center;border:1px solid rgba(54,164,176,.22);border-radius:3px;background:rgba(7,42,56,.62)}
+.attendance-item strong{display:block;font-size:25px;line-height:1.2;color:#e5fcff;font-variant-numeric:tabular-nums}
+.attendance-item small{display:block;margin-top:5px;font-size:10px;color:#83b9c2}
+.attendance-item.present strong{color:#4ce1b4}
+.attendance-item.leave strong{color:#ffc56c}
+.dispatch-resource-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.dispatch-resource-list span{padding:6px 9px;border:1px solid rgba(50,184,194,.2);border-radius:3px;background:rgba(8,56,70,.52);font-size:10px;color:#9edce0}
+.dispatch-resource-list i{font-style:normal;color:#4fe1b7;margin-right:5px}
+.dispatch-footnote{margin-top:13px;padding-top:10px;border-top:1px solid rgba(69,161,172,.18);font-size:10px;color:#7eafb8;line-height:1.8}
+
+
+.metric-grid{gap:8px}
+.metric{
+  position:relative;min-height:68px;padding:10px 10px 9px;
+  border:1px solid rgba(48,160,174,.23);border-radius:3px;
+  background:linear-gradient(145deg,rgba(12,61,76,.54),rgba(5,31,45,.72));
+  box-shadow:inset 0 1px 0 rgba(193,247,255,.035);
+  overflow:hidden;transition:border-color .2s,transform .2s;
+}
+.metric:after{content:"";position:absolute;right:-16px;bottom:-23px;width:54px;height:54px;border:1px solid rgba(30,211,218,.11);border-radius:50%;box-shadow:0 0 0 7px rgba(30,211,218,.025)}
+.metric:hover{transform:translateY(-1px);border-color:rgba(45,214,223,.48)}
+.metric label{font-size:9px;color:#82b9c2;margin-bottom:8px;letter-spacing:.3px}
+.metric strong{font-size:21px;line-height:1;color:#e3fcff;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(31,215,225,.13)}
+.metric em{font-size:9px;color:#5ed9dd}
+.bar-row{margin:11px 1px;font-size:9px;color:#91c7ce;grid-template-columns:58px 1fr 31px}
+.bar{height:6px;border-radius:8px;background:rgba(132,190,197,.13);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.bar i{border-radius:8px;background:linear-gradient(90deg,#087e9e,#18d6d4 78%,#8fffe9);box-shadow:0 0 10px rgba(20,207,217,.46)}
+.chart{height:124px;border:1px solid rgba(41,149,165,.15);border-radius:3px;background:linear-gradient(180deg,rgba(5,30,43,.24),rgba(5,23,35,.08));}
+.chart-labels{font-size:8px;color:#659eaa;padding:4px 2px 0}
+.ring-wrap{
+  position:relative;padding:11px 10px;gap:13px;border:1px solid rgba(43,170,184,.22);
+  border-radius:3px;background:linear-gradient(120deg,rgba(7,56,69,.52),rgba(5,29,42,.54));
+}
+.ring{width:82px;height:82px;background:conic-gradient(#24e5d9 0 93.8%,rgba(35,103,120,.48) 93.8% 100%);filter:drop-shadow(0 0 8px rgba(19,217,222,.16))}
+.ring:after{inset:8px;background:radial-gradient(circle at 40% 35%,#123c49,#061b29 72%);border:1px solid rgba(89,212,218,.16)}
+.ring b{font-size:18px;text-shadow:0 0 10px rgba(31,223,224,.32)}
+.ring-info{font-size:9px;line-height:1.85;color:#91c7cf}
+.ring-info strong{font-size:14px;color:#5ce6c0}
+.camera{
+  height:166px;border-radius:3px;border:1px solid rgba(54,196,208,.36);
+  background:linear-gradient(180deg,#203f4b 0%,#365660 45%,#172e3b 46%,#091c29 100%);
+  box-shadow:inset 0 0 26px rgba(0,0,0,.6),0 0 15px rgba(0,185,204,.07);
+}
+.camera:before{background-image:linear-gradient(rgba(74,176,186,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(74,176,186,.16) 1px,transparent 1px);background-size:20px 20px}
+.camera:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 48%,rgba(70,216,220,.08) 50%,transparent 52%);background-size:100% 7px;opacity:.38}
+.cam-label{z-index:2;padding:4px 6px;top:8px;left:8px;border:1px solid rgba(255,105,117,.35);border-radius:2px;background:rgba(4,20,30,.68);font-size:8px}
+.cam-time{z-index:2;padding:3px 5px;background:rgba(3,17,27,.68);border-radius:2px}
+.alert{
+  position:relative;display:flex;align-items:center;gap:7px;
+  border:1px solid rgba(87,146,158,.15);border-left:2px solid #dba64a;border-radius:2px;
+  background:linear-gradient(100deg,rgba(42,57,57,.38),rgba(8,34,47,.56));
+  padding:8px 8px;margin:6px 0;font-size:9px;color:#b5dce0;line-height:1.5;
+}
+.alert:before{content:"";width:5px;height:5px;flex:none;border-radius:50%;background:#e9b04e;box-shadow:0 0 7px currentColor}
+.alert.ok{border-left-color:#20c99a}.alert.ok:before{background:#28d9a8}
+.alert.red{border-left-color:#ff6672;background:linear-gradient(100deg,rgba(91,33,43,.27),rgba(8,34,47,.56))}
+.alert.red:before{background:#ff6672}
+.bottom-card{border-radius:3px;background:linear-gradient(145deg,rgba(7,39,54,.97),rgba(3,22,34,.95));border-color:rgba(44,174,188,.34)}
+.bottom-card label{letter-spacing:.5px}
+.action{border-radius:3px;box-shadow:0 5px 16px rgba(0,0,0,.22);transition:.18s}
+.action:hover{transform:translateY(-2px)}
+.topbar{box-shadow:0 8px 28px rgba(0,0,0,.22)}
+.brand{letter-spacing:3px}
+.clock{padding:7px 10px;border:1px solid rgba(39,169,183,.22);border-radius:3px;background:rgba(4,34,47,.55);font-variant-numeric:tabular-nums}
+@media(max-width:1100px){.panel{width:236px;padding:11px}.metric strong{font-size:18px}}
+@media(max-width:760px){
+  .panel{width:190px;padding:9px}
+  .device{padding:6px;min-height:40px}
+  .metric{min-height:58px;padding:8px}
+  .metric strong{font-size:16px}
+  .ring{width:65px;height:65px}
+  .camera{height:130px}
+}
+
+
+.panel-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 0 13px}
+.panel-summary>div{min-width:0;padding:8px 3px 7px;text-align:center;border:1px solid rgba(51,164,177,.19);border-radius:3px;background:linear-gradient(145deg,rgba(13,61,75,.42),rgba(5,29,42,.58))}
+.panel-summary b{display:block;font-size:16px;line-height:1.15;color:#d9fbff;font-variant-numeric:tabular-nums}
+.panel-summary b span{font-size:10px;color:#6ddbdc}
+.panel-summary small{display:block;margin-top:4px;font-size:7px;letter-spacing:0;color:#78abb5;white-space:nowrap}
+.panel-summary .summary-green{color:#4ce0b4}
+.panel-summary .summary-amber{color:#ffc56c}
+
+.panel-summary .summary-cyan{color:#63e4e8}
+.device.ready .dot{background:#39d9c0;box-shadow:0 0 9px rgba(57,217,192,.72)}
+.device.ready .status{color:#65e3d1;background:rgba(27,177,157,.11)}
+.device.running .status{color:#58e4b8}
+.device.starting{border-color:rgba(255,196,96,.7)!important;background:linear-gradient(100deg,rgba(125,84,28,.22),rgba(9,44,57,.7))!important}
+.device.starting .dot{background:#ffc56c;box-shadow:0 0 10px rgba(255,197,108,.85)}
+.device.starting .status{color:#ffd18a;background:rgba(255,184,70,.12)}
+
+.section-note{margin-left:auto;font-size:8px!important;color:#4e8995!important;letter-spacing:.8px!important}
+
+.tool-card{padding:11px;border:1px solid rgba(49,190,203,.25);border-radius:3px;background:linear-gradient(145deg,rgba(10,51,65,.66),rgba(4,25,38,.82));box-shadow:inset 0 1px 0 rgba(195,247,255,.035)}
+.tool-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#d8fbff;font-size:11px}
+.tool-card-head>div{display:flex;align-items:center;gap:7px}
+.tool-live-dot{width:7px;height:7px;border-radius:50%;background:#45e0b1;box-shadow:0 0 9px #45e0b1}
+.tool-station-tag{font-size:8px;color:#69aeb9;letter-spacing:1px}
+.tool-signal-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:11px 0}
+.tool-signal{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 3px;border:1px solid rgba(88,151,163,.17);border-radius:3px;background:rgba(3,25,37,.56);opacity:.46;transition:.2s}
+.tool-signal i{width:11px;height:11px;border-radius:50%;background:#263a43;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.tool-signal span{font-size:9px;color:#b9e2e7}.tool-signal small{font-size:7px;color:#6e9ea8;white-space:nowrap}
+.tool-signal.active{opacity:1;transform:translateY(-1px);background:rgba(15,66,78,.55)}
+#signalGreen.active{border-color:rgba(57,226,172,.5)}#signalGreen.active i{background:#32e0a5;box-shadow:0 0 12px #32e0a5}
+#signalAmber.active{border-color:rgba(255,190,77,.55)}#signalAmber.active i{background:#ffbd4d;box-shadow:0 0 12px #ffbd4d}
+#signalRed.active{border-color:rgba(255,91,102,.58)}#signalRed.active i{background:#ff5968;box-shadow:0 0 12px #ff5968}
+.tool-coordinate{display:grid;grid-template-columns:1.45fr 1fr;gap:7px;margin:8px 0}
+.tool-coordinate>div{padding:8px;border:1px solid rgba(60,148,161,.16);background:rgba(2,20,31,.5);min-width:0}
+.tool-coordinate small{display:block;color:#6faab4;font-size:8px;margin-bottom:5px}
+.tool-coordinate b{display:block;color:#dffaff;font-size:10px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tool-event{min-height:34px;padding:7px 8px;border-left:2px solid #3cdbac;background:rgba(32,155,122,.08);color:#9bdacb;font-size:9px;line-height:1.6}
+.tool-event.warning{border-left-color:#ffbd4d;background:rgba(166,117,32,.10);color:#f0cc8b}
+.tool-event.triggered{border-left-color:#ff5968;background:rgba(157,43,55,.13);color:#ffb0b6}
+.tool-actions{display:flex;gap:6px;margin-top:9px}
+.tool-actions button{flex:1;min-width:0;padding:7px 5px;border-radius:2px;font-size:8px;cursor:pointer}
+.tool-demo-btn{border:1px solid rgba(38,212,205,.48);background:rgba(0,131,145,.22);color:#bdfaff}
+.tool-beep-btn{border:1px solid rgba(117,152,164,.28);background:rgba(22,49,61,.58);color:#9ec7ce}
+.tool-note{margin-top:8px;color:#648f99;font-size:7px;line-height:1.6}
+
+
+
+/* ===== 面板精细化升级：层次、信息密度与可读性 ===== */
+.panel{
+  width:286px;padding:15px 15px 14px;
+  background:
+    linear-gradient(145deg,rgba(7,34,48,.96),rgba(3,17,29,.94) 62%,rgba(4,27,39,.96));
+  border:1px solid rgba(49,210,221,.38);
+  border-radius:3px;
+  box-shadow:0 14px 38px rgba(0,0,0,.34),0 0 24px rgba(0,198,214,.09),inset 0 1px 0 rgba(180,250,255,.06);
+  backdrop-filter:blur(14px);
+}
+.panel:before,.panel:after{width:48px;height:2px;background:linear-gradient(90deg,#1ce4e7,#1686a4);box-shadow:0 0 12px rgba(22,217,223,.7)}
+.left,.right{top:86px;bottom:108px;scrollbar-width:thin;scrollbar-color:rgba(29,176,192,.55) transparent}
+.panel-title{
+  position:relative;font-size:14px;font-weight:700;letter-spacing:1.5px;
+  padding:1px 0 12px 11px;margin-bottom:12px;
+  border-bottom:1px solid rgba(49,190,203,.25);
+  color:#e0fbff;text-shadow:0 0 12px rgba(34,209,222,.18)
+}
+.panel-title:before{content:"";position:absolute;left:0;top:2px;bottom:13px;width:3px;background:linear-gradient(180deg,#39f3ec,#167eaa);box-shadow:0 0 10px #13cbd8}
+.panel-title span{font-size:8px;color:#6faeb9;letter-spacing:1.2px}
+.section-label{
+  margin:15px 0 8px;font-size:10px;font-weight:700;letter-spacing:1px;color:#8bdde3;
+}
+.section-label:before{width:4px;height:12px;border-radius:2px;box-shadow:0 0 9px #19dce2}
+.device{
+  position:relative;min-height:46px;padding:8px 9px;margin:5px 0;
+  border:1px solid rgba(72,154,169,.18);border-radius:3px;
+  background:linear-gradient(100deg,rgba(13,57,71,.50),rgba(7,34,48,.48));
+  transition:background .18s,border-color .18s,transform .18s,box-shadow .18s;
+}
+.device:hover{transform:translateX(2px);border-color:rgba(42,219,226,.55);box-shadow:0 0 14px rgba(0,196,211,.10)}
+.device.selected{
+  border-color:rgba(44,235,229,.75);
+  background:linear-gradient(100deg,rgba(0,144,158,.30),rgba(10,49,65,.72));
+  box-shadow:inset 3px 0 0 #1de1df,0 0 16px rgba(0,196,211,.12);
+}
+.device>span{display:flex;align-items:center;min-width:0;font-size:10px}
+.device .dot{width:7px;height:7px;flex:none;margin-right:9px}
+.device b.status{font-size:9px;white-space:nowrap;padding:3px 6px;border-radius:2px;background:rgba(24,201,147,.10)}
+.device b.status.warn{background:rgba(255,186,69,.12)}
+.metric-grid{gap:8px}
+.metric{
+  position:relative;min-height:68px;padding:10px 10px 9px;
+  border:1px solid rgba(48,160,174,.23);border-radius:3px;
+  background:linear-gradient(145deg,rgba(12,61,76,.54),rgba(5,31,45,.72));
+  box-shadow:inset 0 1px 0 rgba(193,247,255,.035);
+  overflow:hidden;transition:border-color .2s,transform .2s;
+}
+.metric:after{content:"";position:absolute;right:-16px;bottom:-23px;width:54px;height:54px;border:1px solid rgba(30,211,218,.11);border-radius:50%;box-shadow:0 0 0 7px rgba(30,211,218,.025)}
+.metric:hover{transform:translateY(-1px);border-color:rgba(45,214,223,.48)}
+.metric label{font-size:9px;color:#82b9c2;margin-bottom:8px;letter-spacing:.3px}
+.metric strong{font-size:21px;line-height:1;color:#e3fcff;font-weight:700;font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(31,215,225,.13)}
+.metric em{font-size:9px;color:#5ed9dd}
+.bar-row{margin:11px 1px;font-size:9px;color:#91c7ce;grid-template-columns:58px 1fr 31px}
+.bar{height:6px;border-radius:8px;background:rgba(132,190,197,.13);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.bar i{border-radius:8px;background:linear-gradient(90deg,#087e9e,#18d6d4 78%,#8fffe9);box-shadow:0 0 10px rgba(20,207,217,.46)}
+.chart{height:124px;border:1px solid rgba(41,149,165,.15);border-radius:3px;background:linear-gradient(180deg,rgba(5,30,43,.24),rgba(5,23,35,.08));}
+.chart-labels{font-size:8px;color:#659eaa;padding:4px 2px 0}
+.ring-wrap{
+  position:relative;padding:11px 10px;gap:13px;border:1px solid rgba(43,170,184,.22);
+  border-radius:3px;background:linear-gradient(120deg,rgba(7,56,69,.52),rgba(5,29,42,.54));
+}
+.ring{width:82px;height:82px;background:conic-gradient(#24e5d9 0 93.8%,rgba(35,103,120,.48) 93.8% 100%);filter:drop-shadow(0 0 8px rgba(19,217,222,.16))}
+.ring:after{inset:8px;background:radial-gradient(circle at 40% 35%,#123c49,#061b29 72%);border:1px solid rgba(89,212,218,.16)}
+.ring b{font-size:18px;text-shadow:0 0 10px rgba(31,223,224,.32)}
+.ring-info{font-size:9px;line-height:1.85;color:#91c7cf}
+.ring-info strong{font-size:14px;color:#5ce6c0}
+.camera{
+  height:166px;border-radius:3px;border:1px solid rgba(54,196,208,.36);
+  background:linear-gradient(180deg,#203f4b 0%,#365660 45%,#172e3b 46%,#091c29 100%);
+  box-shadow:inset 0 0 26px rgba(0,0,0,.6),0 0 15px rgba(0,185,204,.07);
+}
+.camera:before{background-image:linear-gradient(rgba(74,176,186,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(74,176,186,.16) 1px,transparent 1px);background-size:20px 20px}
+.camera:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 48%,rgba(70,216,220,.08) 50%,transparent 52%);background-size:100% 7px;opacity:.38}
+.cam-label{z-index:2;padding:4px 6px;top:8px;left:8px;border:1px solid rgba(255,105,117,.35);border-radius:2px;background:rgba(4,20,30,.68);font-size:8px}
+.cam-time{z-index:2;padding:3px 5px;background:rgba(3,17,27,.68);border-radius:2px}
+.alert{
+  position:relative;display:flex;align-items:center;gap:7px;
+  border:1px solid rgba(87,146,158,.15);border-left:2px solid #dba64a;border-radius:2px;
+  background:linear-gradient(100deg,rgba(42,57,57,.38),rgba(8,34,47,.56));
+  padding:8px 8px;margin:6px 0;font-size:9px;color:#b5dce0;line-height:1.5;
+}
+.alert:before{content:"";width:5px;height:5px;flex:none;border-radius:50%;background:#e9b04e;box-shadow:0 0 7px currentColor}
+.alert.ok{border-left-color:#20c99a}.alert.ok:before{background:#28d9a8}
+.alert.red{border-left-color:#ff6672;background:linear-gradient(100deg,rgba(91,33,43,.27),rgba(8,34,47,.56))}
+.alert.red:before{background:#ff6672}
+.bottom-card{border-radius:3px;background:linear-gradient(145deg,rgba(7,39,54,.97),rgba(3,22,34,.95));border-color:rgba(44,174,188,.34)}
+.bottom-card label{letter-spacing:.5px}
+.action{border-radius:3px;box-shadow:0 5px 16px rgba(0,0,0,.22);transition:.18s}
+.action:hover{transform:translateY(-2px)}
+.topbar{box-shadow:0 8px 28px rgba(0,0,0,.22)}
+.brand{letter-spacing:3px}
+.clock{padding:7px 10px;border:1px solid rgba(39,169,183,.22);border-radius:3px;background:rgba(4,34,47,.55);font-variant-numeric:tabular-nums}
+@media(max-width:1100px){.panel{width:236px;padding:11px}.metric strong{font-size:18px}}
+@media(max-width:760px){
+  .panel{width:190px;padding:9px}
+  .device{padding:6px;min-height:40px}
+  .metric{min-height:58px;padding:8px}
+  .metric strong{font-size:16px}
+  .ring{width:65px;height:65px}
+  .camera{height:130px}
+}
+
+
+/* ===== 自动对刀仿真工作站：独立窗口与机床细节 ===== */
+.tool-demo-mask{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,7,13,.90);backdrop-filter:blur(10px)}
+.tool-demo-mask.show{display:flex}
+.tool-demo-window{width:min(1280px,98vw);max-height:96vh;overflow:auto;border:1px solid rgba(53,214,229,.58);border-radius:13px;background:linear-gradient(145deg,#0a2332,#06131e 68%,#0a1c29);box-shadow:0 25px 90px #000b,0 0 38px #05aabd26;color:#e7fbff}
+.tool-demo-header{padding:16px 20px 12px;border-bottom:1px solid #1d5362;display:flex;justify-content:space-between;align-items:center}
+.tool-demo-kicker{font-size:9px;letter-spacing:2px;color:#42d4df;font-weight:800}
+.tool-demo-header h2{font-size:20px;margin:5px 0;color:#e8fcff;letter-spacing:1px}
+.tool-demo-header p{font-size:10px;color:#80aebb;margin:0}
+.tool-demo-close{width:34px;height:34px;border:1px solid #376979;border-radius:7px;background:#102e3d;color:#d7faff;font-size:18px;cursor:pointer}
+.tool-demo-statusbar{margin:12px 20px 0;padding:9px 12px;background:#0b2b3a;border:1px solid #1c5666;border-radius:6px;display:flex;align-items:center;gap:9px;font-size:11px}
+.tool-demo-live{width:8px;height:8px;border-radius:50%;background:#42e1b2;box-shadow:0 0 12px #42e1b2}
+.tool-demo-step{margin-left:auto;color:#68b6c3;font-size:9px;letter-spacing:1px}
+.tool-demo-main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,.8fr);gap:12px;padding:12px 20px}
+.tool-demo-visual,.tool-demo-side{min-width:0;border:1px solid #214c5b;border-radius:8px;background:linear-gradient(145deg,#0a1d2a,#071722);padding:12px}
+.tool-visual-label,.tool-demo-label{font-size:10px;letter-spacing:1px;color:#83c2cd;margin-bottom:9px;font-weight:700}
+.tool-machine-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.tool-machine-toolbar .tool-visual-label{margin:0}
+.tool-guard-toggle{flex:none;border:1px solid rgba(77,190,207,.55);border-radius:5px;padding:7px 11px;background:linear-gradient(135deg,#153c4b,#0b2635);color:#c9faff;font-size:10px;letter-spacing:.3px;cursor:pointer;transition:.2s}
+.tool-guard-toggle:hover{border-color:#49e0e7;background:linear-gradient(135deg,#176174,#103748);box-shadow:0 0 12px #19cddd33}
+.tool-guard-toggle.removed{border-color:#d99a45;color:#ffd99b;background:linear-gradient(135deg,#49351d,#2a251e)}
+.tool-guard-state{font-size:9px;color:#70b8c2;margin-left:6px}
+.tool-machine-scene{height:clamp(250px,42vh,420px);position:relative;overflow:hidden;border:1px solid #244c5b;border-radius:6px;background:linear-gradient(180deg,#142c39 0%,#0b202d 56%,#07151e 100%);perspective:900px}
+.tool-machine-scene:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 49.8%,#27536344 50%,transparent 50.2%),repeating-linear-gradient(0deg,transparent 0 31px,#31546522 32px),linear-gradient(180deg,#b4c6cc12,transparent 48%);pointer-events:none}
+.machine-backwall{position:absolute;left:13%;right:13%;top:7%;height:70%;border:9px solid #738b95;border-bottom:0;border-radius:8px 8px 0 0;background:linear-gradient(90deg,#142b37,#263d49 48%,#132936);box-shadow:inset 0 0 35px #0009,0 0 0 2px #d1e0e322}
+.machine-window{position:absolute;left:24%;right:24%;top:15%;height:53%;border:7px solid #8499a0;background:linear-gradient(145deg,#0a1720,#1a3542 55%,#07151e);box-shadow:inset 0 0 24px #000,0 0 8px #7eb1bd33}
+.machine-window:after{content:"";position:absolute;inset:7px;background:repeating-linear-gradient(90deg,transparent 0 48px,#6b899322 49px 50px),linear-gradient(135deg,#18374688,#07151e88)}
+.machine-base{position:absolute;left:7%;right:7%;bottom:7%;height:18%;background:linear-gradient(180deg,#6e8790,#263e4a 35%,#111f29 100%);border:1px solid #9aadb2;clip-path:polygon(4% 0,96% 0,100% 78%,92% 100%,8% 100%,0 78%);box-shadow:0 13px 18px #0009}
+.machine-table{position:absolute;left:26%;right:17%;bottom:22%;height:13%;background:linear-gradient(180deg,#c3d0d1,#627983 45%,#263c47);border:1px solid #c0d0d2;transform:skewX(-7deg);box-shadow:0 8px 10px #0008}
+.machine-table:before{content:"";position:absolute;left:5%;right:5%;top:24%;height:5px;background:repeating-linear-gradient(90deg,#243945 0 9px,#9aabb0 10px 12px)}
+.machine-workpiece{position:absolute;left:49%;bottom:36%;width:18%;height:9%;border-radius:3px;background:linear-gradient(145deg,#e0e7e5,#83979c 48%,#d7e0df);border:1px solid #e9f3f1;box-shadow:0 0 15px #7bd7e333;transform:skewX(-8deg)}
+.machine-workpiece:before{content:"";position:absolute;inset:20% 8%;background:radial-gradient(circle at 20% 50%,#233b47 0 4px,transparent 5px),radial-gradient(circle at 50% 50%,#233b47 0 4px,transparent 5px),radial-gradient(circle at 80% 50%,#233b47 0 4px,transparent 5px)}
+.tool-spindle{position:absolute;z-index:4;top:9%;left:55%;width:76px;height:105px;transform:translateX(-50%);background:linear-gradient(90deg,#344b56,#c4d1d2 24%,#718890 55%,#263e49);border:1px solid #b6c7c9;border-radius:5px 5px 3px 3px;box-shadow:0 8px 20px #0009}
+.tool-spindle-cap{height:16px;background:linear-gradient(90deg,#314752,#d5e0df,#405964);border-radius:4px 4px 0 0}
+.tool-bit{position:absolute;left:33px;top:103px;width:10px;height:90px;background:linear-gradient(90deg,#627b83,#f0f4ef 45%,#637c84);border-radius:0 0 2px 2px;transform-origin:top;transition:height .5s ease,transform .5s ease}
+.tool-tip{position:absolute;left:35px;top:190px;width:7px;height:10px;background:#e9ffff;clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 0 5px #65eaff)}
+.tool-setter{position:absolute;z-index:3;left:51%;bottom:23%;width:90px;height:48px;text-align:center}
+.tool-setter-top{height:9px;background:linear-gradient(90deg,#d9e5e4,#637d86,#e8f0ed);border:1px solid #e4f0ef;border-radius:2px;box-shadow:0 0 13px #57d7e855}
+.tool-setter-body{margin:auto;width:65px;height:31px;background:linear-gradient(90deg,#253d49,#a1b4b6 50%,#263f4b);border:1px solid #9eb4b8;border-top:0}
+.tool-setter span{font-size:8px;color:#83b9c3;letter-spacing:1px}
+.tool-travel-line{position:absolute;top:19%;left:61%;width:18%;height:1px;background:#4c9eae88}
+.tool-travel-line i{display:block;width:7px;height:7px;border-radius:50%;background:#4ce2b5;box-shadow:0 0 9px currentColor;transform:translate(0,-3px);transition:all .7s}
+.tool-contact-glow{position:absolute;left:55%;bottom:32%;width:80px;height:20px;transform:translateX(-50%);border-radius:50%;background:transparent;transition:.35s}
+.tool-contact-glow.triggered{background:#ff536744;box-shadow:0 0 26px #ff536799}
+.machine-readout{position:absolute;right:10px;top:10px;z-index:5;padding:8px 10px;background:#06131ddc;border:1px solid #2a6070;border-radius:5px;color:#86bdc7;font-size:9px;line-height:1.8;min-width:120px}
+.machine-readout b{color:#d8ffff;font-size:11px;font-variant-numeric:tabular-nums}
+.machine-axis-tag{position:absolute;left:10px;bottom:10px;z-index:5;color:#72b5c0;font-size:9px;letter-spacing:1px}
+.tool-distance-row{display:flex;justify-content:space-between;margin:10px 1px 6px;color:#8baeb9;font-size:10px}
+.tool-distance-row b{font-size:14px;color:#eafcff;font-variant-numeric:tabular-nums}
+.tool-distance-track{height:5px;background:#173444;border-radius:8px;overflow:hidden}
+.tool-distance-track i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#43dfb0,#f2b84c,#ff586a);border-radius:8px;transition:width .7s}
+.tool-demo-caption{font-size:10px;color:#a9c7cf;line-height:1.6;margin-top:9px;min-height:30px}
+.tool-demo-lamps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+.demo-lamp{padding:9px 3px;text-align:center;border:1px solid #2b4b58;border-radius:6px;background:#0c2633;opacity:.5}
+.demo-lamp i{display:block;width:14px;height:14px;margin:0 auto 5px;border-radius:50%;background:#42545b;border:2px solid #71818a}
+.demo-lamp span{display:block;font-size:10px;color:#d9eef1;font-weight:700}
+.demo-lamp small{display:block;font-size:8px;color:#7e9eaa;margin-top:3px}
+.demo-lamp.active{opacity:1}
+.demo-lamp.green.active i{background:#43e1ad;box-shadow:0 0 14px #43e1ad;border-color:#b5ffe4}
+.demo-lamp.amber.active i{background:#ffbd4e;box-shadow:0 0 14px #ffbd4e;border-color:#ffe4a9}
+.demo-lamp.red.active i{background:#ff5367;box-shadow:0 0 14px #ff5367;border-color:#ffc0c7}
+.demo-coordinate-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.demo-coordinate-grid>div{padding:9px 6px;border-radius:5px;background:#0b2a3a;border:1px solid #315261}
+.demo-coordinate-grid small{display:block;color:#7fa6b2;font-size:8px;margin-bottom:6px}
+.demo-coordinate-grid b{font-size:12px;color:#e8fbff;font-variant-numeric:tabular-nums}
+.demo-coordinate-grid em{font-style:normal;font-size:8px;color:#7b9ca8;margin-left:2px}
+.demo-offset-card{margin-top:8px;padding:10px;border-radius:6px;border:1px solid #277b6a;background:#12473b33}
+.demo-offset-card small,.demo-offset-card span{display:block;color:#81aaa9;font-size:8px}
+.demo-offset-card strong{display:block;margin:5px 0;color:#65e6bc;font-size:16px}
+.tool-demo-timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:0 20px 12px}
+.demo-stage{display:flex;align-items:center;gap:7px;color:#6f929f;font-size:9px;padding:7px;border-bottom:2px solid #183746}
+.demo-stage i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#173747;color:#8bb5c0;font-size:8px}
+.demo-stage.active{color:#dffaff;border-color:#35cbd9}.demo-stage.active i{background:#1c7180;color:#fff;box-shadow:0 0 10px #20b6c9}
+.tool-demo-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid #214b5a}
+.tool-demo-footnote{font-size:9px;color:#7195a2}
+.tool-demo-restart{border:1px solid #28bfd0;background:linear-gradient(135deg,#11788b,#0d5368);color:#eaffff;padding:9px 16px;border-radius:6px;font-weight:700;cursor:pointer}
+.tool-demo-restart:disabled{opacity:.55;cursor:wait}
+.tool-demo-report{margin:0 20px 14px;padding:10px 13px;border:1px solid #45c99c66;border-radius:7px;background:#196d502e}
+.tool-demo-report[hidden]{display:none}.tool-demo-report b{display:block;color:#62e8b7;font-size:12px}.tool-demo-report span{display:block;color:#9bc8bc;font-size:9px;margin-top:4px}
+.demo-manual{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:0 20px 12px}
+.demo-manual label{font-size:9px;color:#7fb8c2;margin-right:3px}
+.demo-jog{border:1px solid #326779;background:#0b2d3d;color:#c8faff;border-radius:4px;padding:6px 9px;font-size:9px;cursor:pointer}
+.demo-jog:hover{border-color:#31d6e3;background:#105064}
+.demo-feed{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:9px;color:#8bbbc4}
+.demo-feed input{width:105px;accent-color:#20d4dc}
+@media(max-width:760px){.tool-demo-mask{padding:5px}.tool-demo-window{max-height:99vh}.tool-demo-main{grid-template-columns:1fr;padding:8px}.tool-demo-header{padding:11px}.tool-demo-header h2{font-size:16px}.tool-demo-statusbar{margin:8px 9px 0}.tool-demo-timeline{padding:0 9px 9px}.tool-demo-footer{padding:9px}.demo-manual{padding:0 9px 9px}.tool-machine-scene{height:250px}.machine-readout{font-size:8px;min-width:100px}}
+
+/* 高保真对刀仿真窗口 */
+.tool-demo-mask{padding:2vh 2vw!important;background:rgba(0,5,10,.92)!important;backdrop-filter:blur(15px)}
+.tool-demo-window{width:min(1500px,97vw)!important;height:96vh!important;max-height:96vh!important;overflow:auto!important;border-radius:12px!important;background:linear-gradient(145deg,#091a27,#06121d 65%,#0a1c29)!important}
+.tool-demo-header{padding:15px 22px 12px!important}
+.tool-demo-header h2{font-size:20px!important}
+.tool-demo-statusbar{margin:10px 22px 0!important}
+.tool-demo-main{grid-template-columns:minmax(0,1.9fr) minmax(280px,.72fr)!important;gap:13px!important;padding:12px 22px!important}
+.tool-demo-visual,.tool-demo-side{padding:12px!important}
+.tool-machine-scene.tool3d-scene{height:clamp(420px,58vh,680px)!important;min-height:420px!important;background:radial-gradient(ellipse at 50% 55%,#263b47 0%,#101f2a 48%,#06121c 100%)!important;position:relative!important;border:1px solid rgba(113,176,190,.28)!important}
+#tool3DCanvas{width:100%!important;height:100%!important;display:block!important;touch-action:none}
+.tool3d-hud{position:absolute;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;pointer-events:none;color:#cdeaf0;font-size:9px;letter-spacing:1px;text-shadow:0 2px 5px #000}
+.hud-live{display:inline-block;width:6px;height:6px;border-radius:50%;background:#35e0ad;box-shadow:0 0 9px #35e0ad;margin-right:6px}
+.tool3d-axis-readout{position:absolute;right:10px;top:42px;width:190px;padding:10px 12px;background:rgba(4,18,28,.88);border:1px solid rgba(81,167,185,.38);border-radius:7px;color:#86b7c2;font-size:9px;line-height:1.5;pointer-events:none;box-shadow:0 8px 24px #0007}
+.axis-readout-title{font-size:9px;letter-spacing:1px;color:#b9e8ed;margin-bottom:7px}
+.axis-value{display:grid;grid-template-columns:18px 1fr auto 18px;align-items:center;gap:4px;padding:5px 0;border-top:1px solid #ffffff12}
+.axis-value i{font-style:normal;font-size:13px;font-weight:900}
+.axis-value span{font-size:8px;color:#8daeb8}
+.axis-value b{font-size:12px;font-variant-numeric:tabular-nums;color:#e4fbff}
+.axis-value em{font-style:normal;font-size:8px;color:#82aab4}
+.axis-x i{color:#58aaff}.axis-y i{color:#ffad45}.axis-z i{color:#ff5656}
+.axis-rpm{padding-top:6px;margin-top:4px;border-top:1px solid #ffffff18;color:#91b5c0}
+.axis-rpm b{color:#e4fbff}
+.tool3d-axis-legend{position:absolute;left:12px;top:42px;display:flex;gap:7px;flex-wrap:wrap;padding:7px 9px;border:1px solid #6b9eaa55;border-radius:6px;background:#061824d9;color:#d7edf1;font-size:9px;pointer-events:none}
+.tool3d-axis-legend span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.axis-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.axis-x-dot{background:#58aaff;box-shadow:0 0 8px #58aaff}.axis-y-dot{background:#ffad45;box-shadow:0 0 8px #ffad45}.axis-z-dot{background:#ff5656;box-shadow:0 0 8px #ff5656}
+.tool3d-help{position:absolute;left:11px;bottom:10px;font-size:9px;color:#9bbcc5;background:rgba(4,17,26,.7);padding:5px 8px;border-radius:3px;pointer-events:none}
+.tool3d-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:18px;color:rgba(106,221,230,.18);pointer-events:none}
+.tool-demo-visual{min-width:0}
+.tool-demo-side{display:flex;flex-direction:column;gap:8px}
+.tool-demo-lamps{margin-bottom:5px}
+.demo-coordinate-grid>div{padding:9px 7px}
+.demo-offset-card{margin-top:2px}
+.tool-demo-timeline{padding:0 22px 12px}
+.demo-stage{padding:7px 8px}
+.tool-demo-controls{display:grid!important;grid-template-columns:.8fr 1fr 1fr 1fr 1fr;gap:10px!important;align-items:end;padding:10px 22px!important;border-top:1px solid rgba(115,195,210,.10)}
+.tool-control-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.tool-control-group>label{width:100%;font-size:9px;color:#8bb5c1;margin-bottom:1px}
+.tool-control-group label b{float:right;color:#4fe1d1}
+.demo-jog{border:1px solid rgba(100,164,178,.3);background:rgba(13,43,57,.8);color:#c9f6fa;padding:8px 10px;border-radius:4px;font-size:10px;cursor:pointer}
+.demo-jog:hover{border-color:#2ad9df;background:rgba(0,119,139,.35)}
+.demo-jog.primary{border-color:rgba(39,216,192,.55);background:rgba(15,111,103,.32)}
+.tool-feed-group input{width:100%;accent-color:#20d5d7}
+.tool-feed-scale{display:flex;width:100%;justify-content:space-between;color:#628d99;font-size:8px}
+.tool-demo-footer{padding:10px 22px!important}
+.tool-demo-report{margin:0 22px 12px!important}
+/* 对刀监控布局：安全距离、动作说明与阶段进度统一收纳到右侧信号灯面板 */
+.tool-demo-main{align-items:stretch!important}
+.tool-demo-visual{min-width:0}
+.tool-demo-side{height:100%;min-height:100%;display:flex;flex-direction:column;gap:8px;overflow:visible}
+.tool-demo-side .tool-demo-data-panel{margin-top:0;flex:none}
+.tool-demo-side .tool-return-panel{margin-top:2px;padding:11px 12px;flex:none}
+.tool-demo-side .tool-return-head{font-size:10px;gap:6px}
+.tool-demo-side .tool-return-head b{font-size:13px}
+.tool-demo-side .tool-return-message{font-size:10px;margin-top:7px}
+.tool-demo-side .tool-demo-caption{margin-top:0;min-height:0;padding:2px 2px 5px;font-size:10px;line-height:1.55}
+.tool-demo-side-timeline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:7px 0 0;margin-top:auto;border-top:1px solid rgba(115,195,210,.13)}
+.tool-demo-side-timeline .demo-stage{min-width:0;padding:8px 6px;font-size:9px;gap:6px;border:1px solid rgba(55,137,153,.22);border-radius:6px;background:rgba(9,37,51,.48)}
+.tool-demo-side-timeline .demo-stage i{width:20px;height:20px;flex:none}
+.tool-demo-side-timeline .demo-stage span{white-space:nowrap}
+@media(max-width:900px){
+ .tool-demo-side{height:auto;min-height:0}
+ .tool-demo-side-timeline{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:4px}
+ .tool-demo-side-timeline .demo-stage{justify-content:center;padding:6px 3px;font-size:8px;gap:4px}
+ .tool-demo-side-timeline .demo-stage span{white-space:normal}
+}
+
+@media(max-width:1100px){.tool-demo-controls{grid-template-columns:repeat(2,minmax(0,1fr))!important}}\n@media(max-width:900px){.tool-demo-mask{padding:4px!important}.tool-demo-window{width:99vw!important;height:98vh!important;max-height:98vh!important}.tool-demo-main{grid-template-columns:1fr!important;padding:8px 12px!important}.tool-machine-scene.tool3d-scene{height:48vh!important;min-height:320px!important}.tool-demo-controls{grid-template-columns:1fr!important;padding:9px 12px!important}.tool-demo-timeline{padding:0 12px 10px!important}.tool-demo-footer{padding:9px 12px!important}}
+
 </style>
 </head>
 <body>
@@ -113,6 +652,7 @@ background:rgba(3,35,44,.94);border:1px solid #16d9df;box-shadow:0 0 20px #087b8
   <div class="brand">智能工厂数字孪生平台<small>INTELLIGENT FACTORY DIGITAL TWIN PLATFORM</small></div>
   <div class="top-actions">
     <button class="top-btn" id="autoBtn" onclick="toggleAuto()">缺陷检测</button>
+<button class="top-btn" id="toolDemoBtn" onclick="startToolSetterDemo()">对刀演示</button>
     <button class="top-btn" id="feedBtn" onclick="toggleFeed()">零件检测</button>
     <button class="top-btn" onclick="openPanel('monitor')">数据监测</button>
     <button class="top-btn" id="patrolBtn" onclick="togglePatrol()">设备巡检</button>
@@ -177,6 +717,68 @@ background:rgba(3,35,44,.94);border:1px solid #16d9df;box-shadow:0 0 20px #087b8
  <div class="bottom-card"><label>平均加工效率</label><strong>96.8</strong><small>%</small></div>
  <div class="bottom-card"><label>系统运行状态</label><strong id="systemState" style="color:#39e8b6">正常</strong><small>双线协同运行</small></div>
 </div>
+<div class="tool-demo-mask" id="toolDemoModal" onclick="closeToolDemo(event)">
+  <section class="tool-demo-window" onclick="event.stopPropagation()">
+    <header class="tool-demo-header">
+      <div><div class="tool-demo-kicker">CNC TOOL SETTER · LIVE SIMULATION</div><h2>自动对刀过程监控</h2><p>HPY-RS03 数控实训台 · 自动对刀单元</p></div>
+      <button class="tool-demo-close" onclick="closeToolDemo()">✕</button>
+    </header>
+    <div class="tool-demo-statusbar"><span class="tool-demo-live"></span><b id="demoStageTitle">准备就绪 · 等待启动</b><span class="tool-demo-step" id="demoStageStep">STAGE 01 / 04</span></div>
+    <div class="tool-demo-main">
+      <div class="tool-demo-visual">
+        <div class="tool-machine-toolbar"><div class="tool-visual-label">三轴立式加工中心仿真视图 · 立式加工中心 / 自动对刀单元</div><div><button type="button" class="tool-guard-toggle" id="toolGuardToggle" onclick="toggleToolMachineGuard()">移除机床外防护罩</button><span class="tool-guard-state" id="toolGuardState">防护罩：已安装</span></div></div>
+        <div class="tool-machine-scene tool3d-scene" id="toolMachineScene">
+          <canvas id="tool3DCanvas" aria-label="可旋转的数控加工中心三维仿真"></canvas>
+          <div class="tool3d-hud"><span><i class="hud-live"></i> CNC MACHINE · 3D LIVE</span><span id="demoMachineState">READY</span></div>
+          <div class="tool3d-axis-readout"><div class="axis-readout-title">三轴实时位置 · MACHINE COORD</div><div class="axis-value axis-x"><i>X</i><span>左右 / 左右导轨</span><b id="demoReadoutX">0.000</b><em>mm</em></div><div class="axis-value axis-y"><i>Y</i><span>前后 / 纵向工作台</span><b id="demoReadoutY">0.000</b><em>mm</em></div><div class="axis-value axis-z"><i>Z</i><span>上下 / 主轴滑枕</span><b id="demoReadoutZ">8.000</b><em>mm</em></div><div class="axis-rpm">主轴转速 <b id="demoReadoutRPM">0</b> rpm</div></div>
+          <div class="tool3d-axis-legend"><span><i class="axis-dot axis-x-dot"></i><b>X</b> 左右移动</span><span><i class="axis-dot axis-y-dot"></i><b>Y</b> 前后移动</span><span><i class="axis-dot axis-z-dot"></i><b>Z</b> 上下移动</span></div>
+          <div class="tool3d-help">鼠标拖动旋转 · 滚轮缩放 · 右键平移</div>
+          <div class="tool3d-crosshair">＋</div>
+        </div>
+      </div>
+      <div class="tool-demo-side">
+        <div class="tool-demo-label">三色信号灯状态</div>
+        <div class="tool-demo-lamps">
+          <div class="demo-lamp green active" id="demoLampGreen"><i></i><span>绿灯</span><small>正常运行</small></div>
+          <div class="demo-lamp amber" id="demoLampAmber"><i></i><span>橙灯</span><small>预警 / 待处理</small></div>
+          <div class="demo-lamp red" id="demoLampRed"><i></i><span>红灯</span><small>故障 / 急停</small></div>
+        </div>
+        <div class="tool-demo-data-panel">
+          <div class="tool-demo-label">实时坐标 / 触发数据 <span style="float:right;color:#5caeb9;font-size:9px">LIVE DATA</span></div>
+          <div class="demo-coordinate-grid">
+            <div><small>X 坐标</small><b id="demoCoordX">--.---</b><em>mm</em></div>
+            <div><small>Y 坐标</small><b id="demoCoordY">--.---</b><em>mm</em></div>
+            <div><small>Z 坐标</small><b id="demoCoordZ">等待触发</b><em>mm</em></div>
+          </div>
+          <div class="demo-offset-card"><small>刀长补偿计算</small><strong id="demoOffset">等待红灯触发</strong><span id="demoOffsetHint">触发后自动锁存坐标并计算</span></div>
+        </div>
+        <div class="tool-return-panel">
+          <div class="tool-return-head"><span>当前安全距离</span><b id="demoReturnState">安全接近 · 8.00 mm</b></div>
+          <div class="tool-return-track"><i id="demoDistanceBar"></i></div>
+          <div class="tool-return-message" id="demoReturnMessage">Z 轴保持在安全高度，等待自动对刀流程启动。</div>
+        </div>
+        <div class="tool-demo-caption" id="demoStageMessage">刀尖位于安全接近区间，尚未接触对刀面。</div>
+        <div class="tool-demo-timeline tool-demo-side-timeline">
+          <div class="demo-stage active" id="demoStep1"><i>01</i><span>安全接近</span></div>
+          <div class="demo-stage" id="demoStep2"><i>02</i><span>临近提醒</span></div>
+          <div class="demo-stage" id="demoStep3"><i>03</i><span>触发采样</span></div>
+          <div class="demo-stage" id="demoStep4"><i>04</i><span>结果确认</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="demo-manual tool-demo-controls">
+      <div class="tool-control-group"><label>自动循环控制</label><button class="demo-jog primary" id="demoPauseBtn" onclick="pauseToolSetterDemo()">Ⅱ 暂停</button><button class="demo-jog" onclick="resetToolSetterDemo()">↺ 复位</button></div>
+      <div class="tool-control-group axis-jog-group"><label>手动点动 X 轴 · 工作台左右</label><button class="demo-jog" onclick="jogToolAxis('x',-1)">X − 1.0</button><button class="demo-jog" onclick="jogToolAxis('x',-.1)">X − 0.1</button><button class="demo-jog" onclick="jogToolAxis('x',.1)">X + 0.1</button><button class="demo-jog" onclick="jogToolAxis('x',1)">X + 1.0</button></div>
+<div class="tool-control-group axis-jog-group"><label>手动点动 Y 轴 · 工作台前后</label><button class="demo-jog" onclick="jogToolAxis('y',-1)">Y − 1.0</button><button class="demo-jog" onclick="jogToolAxis('y',-.1)">Y − 0.1</button><button class="demo-jog" onclick="jogToolAxis('y',.1)">Y + 0.1</button><button class="demo-jog" onclick="jogToolAxis('y',1)">Y + 1.0</button></div>
+<div class="tool-control-group axis-jog-group"><label>手动点动 Z 轴 · 主轴上下</label><button class="demo-jog" onclick="jogToolAxis('z',-1)">Z − 1.0</button><button class="demo-jog" onclick="jogToolAxis('z',-.1)">Z − 0.1</button><button class="demo-jog" onclick="jogToolAxis('z',.1)">Z + 0.1</button><button class="demo-jog" onclick="jogToolAxis('z',1)">Z + 1.0</button></div>
+      <div class="tool-control-group tool-feed-group"><label for="demoFeedRate">进给倍率 <b id="demoFeedValue">60%</b></label><input id="demoFeedRate" type="range" min="10" max="100" value="60" oninput="setDemoFeed(this.value)"><div class="tool-feed-scale"><span>慢速 10%</span><span>快速 100%</span></div></div>
+    </div>
+    <div class="tool-demo-footer"><div class="tool-demo-footnote" id="demoFooterNote">演示数据为模拟值，用于展示对刀流程。</div><button class="tool-demo-restart" id="demoRestartBtn" onclick="startToolSetterDemo()">▶ 开始演示</button></div>
+    <div class="tool-demo-report" id="demoReport" hidden><b>✓ 测头检测完成</b><span>XYZ 触发坐标已锁存 · 需设置基准刀长后计算刀长补偿</span></div>
+  </section>
+</div>
+
+
 <div class="modal-mask" id="modalMask" onclick="closePanel(event)">
  <div class="modal" onclick="event.stopPropagation()">
   <div class="modal-head"><b id="modalTitle">模块详情</b><button class="close-btn" onclick="closePanel()">✕</button></div>
@@ -1527,6 +2129,592 @@ addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
 });
+<script type="module">
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+let tool3d=null;
+function initToolSetter3D(){
+ const canvas=document.getElementById('tool3DCanvas'); if(!canvas||tool3d)return;
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;
+ const scene=new T.Scene();scene.background=new T.Color(0x111d26);scene.fog=new T.Fog(0x111d26,18,34);
+ const camera=new T.PerspectiveCamera(32,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(10.5,7.2,11.8);
+ const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.055;controls.target.set(0,2.35,.05);controls.minDistance=7;controls.maxDistance=19;controls.maxPolarAngle=Math.PI*.49;
+ const mat=(color,metalness=.3,roughness=.4,extra={})=>new T.MeshStandardMaterial({color,metalness,roughness,...extra});
+ const shell=mat(0xcbd3d5,.36,.3),shellLight=mat(0xe4e8e8,.28,.32),shellDark=mat(0x25333d,.68,.31),graphite=mat(0x111c24,.72,.27),steel=mat(0x89999f,.86,.23),steelBright=mat(0xc5d0d1,.9,.19),rail=mat(0x465963,.82,.27),rubber=mat(0x17232a,.12,.72),glass=new T.MeshPhysicalMaterial({color:0x183746,metalness:.25,roughness:.12,transparent:true,opacity:.42,clearcoat:1}),cyan=mat(0x20cce0,.35,.22,{emissive:0x087b94,emissiveIntensity:.28}),amber=mat(0xe8aa36,.22,.35);
+ function box(p,x,y,z,w,h,d,m,bevel=false){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
+ function cyl(p,x,y,z,r1,r2,h,m,n=32){const o=new T.Mesh(new T.CylinderGeometry(r1,r2,h,n),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
+ function rod(p,a,b,r,m){const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A);const o=new T.Mesh(new T.CylinderGeometry(r,r,v.length(),16),m);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());o.castShadow=true;p.add(o);return o;}
+ function line(p,a,b,r,m){const g=new T.BufferGeometry().setFromPoints([new T.Vector3(...a),new T.Vector3(...b)]);const o=new T.Line(g,new T.LineBasicMaterial({color:m,transparent:true,opacity:.7}));p.add(o);return o;}
+ // OPEN-FRAME 3-AXIS VERTICAL MACHINING CENTRE — rebuilt to match the user's reference
+ // Coordinate convention: X = left/right (world X), Y = front/back (world Z), Z = spindle up/down (world Y).
+ scene.background=new T.Color(0x182832);scene.fog=new T.Fog(0x182832,24,42);
+ camera.position.set(10.5,7.2,11.8);controls.target.set(0,2.35,.05);controls.minDistance=7.5;controls.maxDistance=20;
+ scene.add(new T.HemisphereLight(0xeaf5fa,0x26343b,2.0));
+ const key=new T.DirectionalLight(0xfff1dc,3.2);key.position.set(-7,12,8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-11;key.shadow.camera.right=11;key.shadow.camera.top=11;key.shadow.camera.bottom=-11;scene.add(key);
+ const fill=new T.DirectionalLight(0x8bcfe8,1.55);fill.position.set(8,7,-7);scene.add(fill);
+ const rim=new T.DirectionalLight(0xffffff,1.25);rim.position.set(-2,8,-8);scene.add(rim);
+ const inner=new T.PointLight(0xd9f5ff,13,10);inner.position.set(0,4.2,.25);scene.add(inner);
+ // Floor and realistic industrial ground plane
+ const floor=box(scene,0,-.24,0,20,.35,16,mat(0x566168,.12,.82));floor.receiveShadow=true;
+ const grid=new T.GridHelper(20,40,0x477080,0x344d58);grid.position.y=-.055;grid.material.transparent=true;grid.material.opacity=.18;scene.add(grid);
+ // Wide cast-iron base and levelling feet
+ box(scene,0,.28,0,8.25,.62,5.15,graphite);
+ box(scene,0,.62,0,8.05,.18,4.96,rail);
+ box(scene,0,.76,0,7.82,.13,4.72,steel);
+ box(scene,0,.85,0,7.55,.12,4.48,shellDark);
+ for(const x of [-3.35,3.35])for(const z of [-1.92,1.92]){
+  box(scene,x,.08,z,.62,.16,.62,graphite);
+  cyl(scene,x,.015,z,.22,.25,.18,steel,24);
+  cyl(scene,x,.12,z,.18,.18,.10,graphite,24);
+ }
+ // Rear vertical column: substantial one-piece casting, no enclosure, no sliding glass doors
+ box(scene,0,3.42,-1.83,3.35,5.15,.98,shellDark);
+ box(scene,0,3.48,-1.28,2.88,4.90,.18,shell);
+ box(scene,0,5.99,-1.75,3.62,.34,1.18,shellLight);
+ // Column side ribs and machined front mounting face
+ for(const x of [-1.52,1.52]){
+  box(scene,x,3.45,-1.22,.22,4.65,.32,steel);
+  box(scene,x,3.45,-1.02,.10,4.42,.10,rail);
+ }
+ box(scene,0,3.55,-1.12,1.72,4.42,.12,steel);
+ // Z axis guide rails, blocks, ballscrew and servo motor mounted to the column
+ for(const x of [-.91,.91]){
+  box(scene,x,3.57,-.99,.15,4.25,.14,steelBright);
+  box(scene,x,3.57,-.89,.075,4.02,.065,rail);
+  for(let y=1.72;y<=5.48;y+=.62)box(scene,x,y,-.78,.30,.34,.22,graphite);
+ }
+ rod(scene,[0,1.48,-.76],[0,5.78,-.76],.065,steelBright);
+ cyl(scene,0,5.88,-.76,.25,.25,.34,graphite,28);
+ cyl(scene,0,6.10,-.76,.18,.18,.14,steel,24);
+ // Y-axis fixed precision rails on the base, running front-to-back (world Z)
+ for(const x of [-2.38,2.38]){
+  box(scene,x,1.02,.05,.24,.18,3.72,steel);
+  box(scene,x,1.13,.05,.12,.065,3.48,steelBright);
+  for(let z=-1.48;z<=1.55;z+=.38)box(scene,x,1.19,z,.19,.10,.24,graphite);
+ }
+ // Y-axis moving saddle, lower layer. This whole assembly travels front/back.
+ const ySaddle=new T.Group();ySaddle.position.set(0,0,0);scene.add(ySaddle);
+ box(ySaddle,0,1.30,0,5.45,.28,2.58,graphite);
+ box(ySaddle,0,1.46,0,5.18,.12,2.42,steel);
+ for(const x of [-2.30,2.30]){
+  for(const z of [-.88,.88]){
+   box(ySaddle,x,1.54,z,.46,.18,.62,steel);
+   box(ySaddle,x,1.65,z,.26,.07,.44,steelBright);
+  }
+ }
+ // Y ballscrew with end bearing blocks
+ rod(ySaddle,[0,1.40,-1.12],[0,1.40,1.12],.052,steelBright);
+ box(ySaddle,0,1.40,-1.22,.48,.38,.28,graphite);
+ box(ySaddle,0,1.40,1.22,.48,.38,.28,graphite);
+ // X-axis guideways and ballscrew mounted ON the moving Y saddle
+ for(const z of [-.92,.92]){
+  box(ySaddle,0,1.66,z,5.38,.15,.22,steel);
+  box(ySaddle,0,1.76,z,5.12,.055,.10,steelBright);
+  for(let x=-2.35;x<=2.35;x+=.46)box(ySaddle,x,1.82,z,.22,.10,.26,graphite);
+ }
+ rod(ySaddle,[-2.58,1.58,0],[2.58,1.58,0],.052,steelBright);
+ // X-axis table carriage: upper layer travels left/right independently
+ const carriage=new T.Group();carriage.position.set(0,0,0);ySaddle.add(carriage);
+ box(carriage,0,1.82,0,4.18,.34,2.44,graphite);
+ box(carriage,0,2.02,0,4.02,.12,2.34,steel);
+ box(carriage,0,2.12,0,3.92,.10,2.24,steelBright);
+ // Clearly machined T slots across the table surface
+ for(let z=-1.08;z<=1.081;z+=.36){
+  box(carriage,0,2.18,z,3.68,.026,.075,graphite);
+  box(carriage,0,2.195,z,3.42,.012,.018,steelBright);
+ }
+ // T-slot end details and table clamps
+ for(const x of [-1.78,1.78])for(const z of [-.90,.90]){
+  cyl(carriage,x,2.19,z,.055,.055,.045,graphite,16);
+  cyl(carriage,x,2.23,z,.032,.032,.035,steelBright,16);
+ }
+ // One plain rectangular workpiece, centered on the X-axis table.
+ // Its underside rests exactly on the raised T-slot lands (top Y=2.201).
+ // It is deliberately kept clear of the spindle housing, table clamps and enclosure.
+ const workpiece=box(carriage,0,2.421,0,1.50,.44,.72,steelBright);
+ workpiece.name='Rectangular workpiece - X axis';
+ workpiece.userData={minX:-.75,maxX:.75,minZ:-.36,maxZ:.36,topY:2.641};
+ // Z-axis moving spindle head. The head, spindle, tool holder and cutter move together.
+ const zAxis=new T.Group();zAxis.position.set(0,.35,-.10);scene.add(zAxis);
+ box(zAxis,0,4.55,-.04,1.86,1.72,1.42,shellDark);
+ box(zAxis,0,4.55,.72,1.58,1.42,.12,shell);
+ box(zAxis,0,4.55,.80,1.32,1.12,.06,steel);
+ for(const x of [-.70,.70])box(zAxis,x,4.55,.87,.08,1.26,.08,graphite);
+ // Spindle motor cap, spindle cartridge, taper, tool holder and end mill
+ cyl(zAxis,0,5.52,-.04,.55,.55,.42,graphite,36);
+ cyl(zAxis,0,5.25,-.04,.46,.48,.22,steel,36);
+ cyl(zAxis,0,4.12,.10,.43,.48,.72,steelBright,36);
+ cyl(zAxis,0,3.72,.10,.34,.40,.18,graphite,32);
+ cyl(zAxis,0,3.54,.10,.25,.30,.20,steelBright,32);
+ cyl(zAxis,0,3.36,.10,.17,.22,.18,graphite,28);
+ cyl(zAxis,0,3.18,.10,.115,.15,.18,steel,24);
+ const toolBody=cyl(zAxis,0,2.91,.10,.075,.105,.38,steelBright,24);
+ cyl(zAxis,0,3.12,.10,.13,.13,.08,graphite,24);
+ const toolTip=new T.Mesh(new T.ConeGeometry(.058,.16,24),steelBright);toolTip.position.set(0,2.721,.10);toolTip.rotation.z=Math.PI;zAxis.add(toolTip);
+ // Twin coolant nozzles and flexible coolant hoses
+ const hoseMat=mat(0x17232a,.38,.36);
+ const hosePts=[new T.Vector3(.62,5.12,.72),new T.Vector3(.82,4.88,.55),new T.Vector3(.76,4.28,.34),new T.Vector3(.42,3.95,.20)];
+ const coolant=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(hosePts),40,.055,12,false),hoseMat);
+ coolant.material.transparent=true;coolant.material.opacity=.72;zAxis.add(coolant);
+ rod(zAxis,[.68,4.22,.70],[.30,3.42,.24],.045,steel);
+ rod(zAxis,[.70,4.18,.70],[.34,3.34,.24],.022,cyan);
+ // Removed the standalone table-mounted circular tool setter at the user's request.
+ // Table way covers: segmented telescopic guards, visibly connected to the saddle
+ for(const x of [-2.48,2.48]){
+  for(let i=0;i<9;i++){
+   const z=-1.35+i*.31;
+   box(ySaddle,x,1.52,z,.30,.22,.045,graphite);
+   box(ySaddle,x,1.64,z,.30,.025,.025,steelBright);
+  }
+ }
+ // Column-mounted cable carrier, routed beside rather than through the spindle
+ const chainPts=[new T.Vector3(1.25,5.55,-.78),new T.Vector3(1.55,5.20,-.52),new T.Vector3(1.55,3.75,-.40),new T.Vector3(1.25,3.25,-.25)];
+ const cable=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(chainPts),36,.07,10,false),graphite);scene.add(cable);
+ for(let i=0;i<15;i++)box(scene,1.53,5.12-i*.12,-.42,.14,.045,.14,steel);
+ // Base-side electrical cabinet, separated from the machining envelope (no front glass enclosure)
+ box(scene,-3.45,1.82,-1.18,1.02,1.72,1.42,shell);
+ box(scene,-3.45,1.82,-.44,.88,1.42,.055,graphite);
+ box(scene,-3.45,1.82,-.40,.76,1.26,.025,mat(0x1b3440,.42,.24));
+ for(let i=0;i<8;i++)box(scene,-3.45,1.34+i*.14,-.36,.56,.025,.025,steel);
+ // Compact control pendant on the right side of the machine
+ const pendant=new T.Group();pendant.position.set(3.78,3.02,.62);pendant.rotation.y=-.18;scene.add(pendant);
+ box(pendant,0,0,0,.62,1.12,.20,graphite);
+ box(pendant,0,.25,.115,.48,.40,.035,mat(0x102c39,.5,.18));
+ box(pendant,0,.25,.14,.42,.32,.018,mat(0x1b7182,.3,.22,{emissive:0x0a4251,emissiveIntensity:.55}));
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)cyl(pendant,-.15+j*.15,-.18-i*.13,.14,.027,.027,.03,[amber,steelBright,cyan][(i+j)%3],16);
+ // Work light and status beacon on the column crown
+ box(scene,0,6.22,-1.10,2.55,.12,.18,steelBright);
+ const workLamp=new T.PointLight(0xd7f4ff,5,6);workLamp.position.set(0,5.65,.55);scene.add(workLamp);
+ cyl(scene,1.28,6.25,-1.55,.11,.11,.12,graphite,20);
+ const beaconGreen=cyl(scene,1.28,6.40,-1.55,.085,.085,.13,mat(0x164b3d,.18,.28,{emissive:0x24d99b,emissiveIntensity:.9}),20);
+ const beaconAmber=cyl(scene,1.28,6.56,-1.55,.085,.085,.13,mat(0x5a421c,.18,.28,{emissive:0xffb83f,emissiveIntensity:.08}),20);
+ const beaconRed=cyl(scene,1.28,6.72,-1.55,.085,.085,.13,mat(0x501e27,.18,.28,{emissive:0xff4e60,emissiveIntensity:.08}),20);
+ const beaconGlow=new T.PointLight(0x35dfaa,1.2,2.4);beaconGlow.position.set(1.28,6.48,-1.55);scene.add(beaconGlow);
+ const setBeaconState=(state)=>{
+  const lamps={green:beaconGreen,amber:beaconAmber,red:beaconRed};
+  Object.entries(lamps).forEach(([name,lamp])=>{
+   const active=name===state;
+   lamp.material.emissiveIntensity=active?1.25:.06;
+   lamp.material.color.setHex(name==='green'?(active?0x35dfaa:0x164b3d):name==='amber'?(active?0xffbd4d:0x5a421c):(active?0xff5367:0x501e27));
+  });
+  beaconGlow.color.setHex(state==='green'?0x35dfaa:state==='amber'?0xffbd4d:0xff5367);
+  beaconGlow.intensity=state==='red'?2.0:state==='amber'?1.5:1.0;
+ };
+ // Visible bolts and machined seams on castings
+ for(const x of [-1.45,1.45])for(const y of [1.42,5.40])cyl(scene,x,y,-1.05,.045,.045,.04,steelBright,16);
+ for(const x of [-3.35,3.35])for(const z of [-1.8,1.8])cyl(scene,x,.91,z,.045,.045,.035,steelBright,16);
+ // Enclosed VMC-style sheet-metal cabinet inspired by the supplied reference.
+ // Solid painted panels, angular shoulders, central glazed sliding doors and a right-side CNC pendant.
+ const toolGuardGroup=new T.Group();toolGuardGroup.name="VMC sheet-metal safety enclosure";scene.add(toolGuardGroup);
+ const guardWhite=mat(0xe2e5e4,.30,.34),guardWhiteTop=mat(0xf1f2ef,.22,.36),guardSide=mat(0xb9c3c4,.48,.32),guardCharcoal=mat(0x26343b,.72,.30),guardBlack=mat(0x10191e,.62,.28),guardGlass=new T.MeshPhysicalMaterial({color:0x183746,metalness:.32,roughness:.16,transparent:true,opacity:.68,clearcoat:1,clearcoatRoughness:.08,depthWrite:false,side:T.DoubleSide}),guardOrange=mat(0xe87527,.28,.34),screenMat=mat(0x123746,.36,.2,{emissive:0x0b5368,emissiveIntensity:.35});
+ // Heavy lower machine plinth and dark separation seam.
+ box(toolGuardGroup,0,1.00,0,9.12,.62,5.78,guardCharcoal);
+ box(toolGuardGroup,0,1.34,0,8.96,.18,5.60,guardSide);
+ box(toolGuardGroup,0,1.48,0,8.88,.12,5.54,guardBlack);
+ box(toolGuardGroup,0,1.60,0,8.78,.14,5.48,guardWhite);
+ // Upper cabinet roof and raised spindle-motor cover.
+ box(toolGuardGroup,0,6.48,0,9.12,.38,5.78,guardWhiteTop);
+ box(toolGuardGroup,0,6.70,-.02,8.72,.10,5.38,guardCharcoal);
+ box(toolGuardGroup,-.78,6.91,-.72,2.12,.48,1.82,guardWhiteTop);
+ box(toolGuardGroup,-.78,7.16,-.72,1.92,.08,1.62,guardSide);
+ // Rear and side sheet-metal walls; narrow inset windows retain a real enclosure appearance.
+ box(toolGuardGroup,0,4.02,-2.78,8.82,4.82,.18,guardSide);
+ box(toolGuardGroup,-4.43,4.02,0,.18,4.82,5.52,guardWhite);
+ box(toolGuardGroup,4.43,4.02,0,.18,4.82,5.52,guardWhite);
+ box(toolGuardGroup,-4.325,4.08,0,.035,3.42,2.82,guardGlass);
+ box(toolGuardGroup,4.325,4.08,-.18,.035,3.32,2.58,guardGlass);
+ for(const x of [-4.30,4.30])for(const z of [-2.52,2.52])box(toolGuardGroup,x,4.02,z,.10,4.68,.10,guardSide);
+ // Front left cast-style cover with a sloped shoulder and slim vertical inspection window.
+ box(toolGuardGroup,-3.28,3.98,2.76,2.18,4.70,.24,guardWhiteTop);
+ const leftShoulder=box(toolGuardGroup,-3.28,6.15,2.75,2.30,.46,.34,guardSide);leftShoulder.rotation.z=-.10;
+ box(toolGuardGroup,-4.16,4.05,2.91,.12,4.35,.055,guardOrange);
+ box(toolGuardGroup,-3.28,4.08,2.91,.42,2.20,.055,guardBlack);
+ box(toolGuardGroup,-3.28,4.08,2.945,.30,1.88,.025,guardGlass);
+ box(toolGuardGroup,-3.28,4.08,2.97,.055,1.72,.018,guardSide);
+ // Front right cabinet and control console housing.
+ box(toolGuardGroup,3.27,3.98,2.76,2.20,4.70,.24,guardWhiteTop);
+ const rightShoulder=box(toolGuardGroup,3.27,6.14,2.75,2.30,.42,.34,guardSide);rightShoulder.rotation.z=.08;
+ // Recessed CNC display, bezel and keypad on the right front panel.
+ box(toolGuardGroup,3.72,4.42,2.925,.78,1.42,.12,guardCharcoal);
+ box(toolGuardGroup,3.72,4.72,3.00,.61,.54,.035,guardBlack);
+ box(toolGuardGroup,3.72,4.72,3.025,.53,.43,.018,screenMat);
+ for(let row=0;row<4;row++)for(let col=0;col<3;col++){
+  box(toolGuardGroup,3.52+col*.18,4.28-row*.13,3.00,.105,.075,.035,(row===3&&col===0)?guardOrange:guardSide);
+ }
+ cyl(toolGuardGroup,3.48,3.73,3.00,.055,.055,.045,guardOrange,18);
+ // Central twin sliding doors: dark door skins, large safety-glass viewports and orange handles.
+ box(toolGuardGroup,-.92,3.98,2.79,1.64,4.68,.16,guardCharcoal);
+ box(toolGuardGroup,.92,3.98,2.79,1.64,4.68,.16,guardCharcoal);
+ for(const x of [-.92,.92]){
+  box(toolGuardGroup,x,4.18,2.885,1.20,2.78,.055,guardGlass);
+  box(toolGuardGroup,x,4.18,2.925,1.08,2.62,.018,guardBlack);
+  box(toolGuardGroup,x,4.18,2.94,1.00,2.48,.012,guardGlass);
+  box(toolGuardGroup,x,5.62,2.90,1.32,.10,.07,guardSide);
+  box(toolGuardGroup,x,2.73,2.90,1.32,.10,.07,guardSide);
+ }
+ box(toolGuardGroup,0,3.98,2.91,.12,4.76,.16,guardSide);
+ for(const x of [-.16,.16]){
+  box(toolGuardGroup,x,4.08,3.02,.075,.78,.12,guardOrange);
+  box(toolGuardGroup,x,4.08,3.09,.035,.55,.025,guardWhiteTop);
+ }
+ // Door tracks, lower safety rail and orange caution strip.
+ box(toolGuardGroup,0,1.76,2.91,4.05,.12,.12,guardCharcoal);
+ box(toolGuardGroup,0,6.28,2.91,4.05,.12,.12,guardSide);
+ box(toolGuardGroup,0,1.91,2.92,4.08,.07,.035,guardOrange);
+ // Corner seams and service-panel details.
+ for(const x of [-4.28,4.28]){
+  box(toolGuardGroup,x,3.98,2.91,.10,4.78,.12,guardSide);
+  box(toolGuardGroup,x,6.28,2.91,.22,.16,.16,guardWhiteTop);
+ }
+ box(toolGuardGroup,-3.28,1.82,2.91,2.12,.10,.07,guardCharcoal);
+ box(toolGuardGroup,3.27,1.82,2.91,2.12,.10,.07,guardCharcoal);
+ // Simple model badge area (unbranded) and VMC class label.
+ box(toolGuardGroup,-3.22,5.10,2.925,.82,.38,.035,guardWhite);
+ box(toolGuardGroup,-3.22,5.10,2.95,.48,.055,.018,guardOrange);
+ box(toolGuardGroup,3.05,2.02,2.925,.72,.22,.035,guardWhite);
+ box(toolGuardGroup,3.05,2.02,2.95,.42,.06,.018,guardOrange);
+ window.toolMachineGuardGroup=toolGuardGroup;
+ window.toolMachineGuardVisible=true;
+ window.toggleToolMachineGuard=()=>{
+   const group=window.toolMachineGuardGroup;if(!group)return;
+   window.toolMachineGuardVisible=!window.toolMachineGuardVisible;
+   group.visible=window.toolMachineGuardVisible;
+   const button=document.getElementById("toolGuardToggle"),state=document.getElementById("toolGuardState");
+   if(button){button.textContent=window.toolMachineGuardVisible?"移除机床外防护罩":"恢复机床外防护罩";button.classList.toggle("removed",!window.toolMachineGuardVisible);}
+   if(state)state.textContent=window.toolMachineGuardVisible?"防护罩：已安装":"防护罩：已移除";
+   if(typeof toast==="function")toast(window.toolMachineGuardVisible?"机床外防护罩已恢复":"机床外防护罩已移除，内部加工结构可见");
+ };
+ // A few restrained chips on the tray, avoiding clutter around the workpiece
+ for(let i=0;i<10;i++){const chip=box(scene,Math.sin(i*2.4)*2.0,1.02,Math.cos(i*1.7)*1.25,.04,.015,.10,steel);chip.rotation.y=i*.73;}
+ // XYZ axis visualization follows the real machine travel directions
+ const axisLabels=new T.Group();scene.add(axisLabels);
+ const axisSpecs=[
+  {name:'X',desc:'左右 · 工作台',origin:new T.Vector3(-3.45,1.35,2.55),dir:new T.Vector3(1,0,0),length:2.55,color:0x2455ff},
+  {name:'Y',desc:'前后 · 鞍座',origin:new T.Vector3(-3.55,1.18,-1.65),dir:new T.Vector3(0,0,1),length:3.05,color:0xffa51e},
+  {name:'Z',desc:'上下 · 主轴箱',origin:new T.Vector3(2.20,2.25,-.55),dir:new T.Vector3(0,1,0),length:3.10,color:0xe52b2b}
+ ];
+ axisSpecs.forEach(spec=>{
+  const arrow=new T.ArrowHelper(spec.dir,spec.origin,spec.length,spec.color,.38,.22);axisLabels.add(arrow);
+  const cv=document.createElement('canvas');cv.width=320;cv.height=96;const cx=cv.getContext('2d');
+  cx.fillStyle='#071923';cx.fillRect(0,0,320,96);cx.strokeStyle='#ffffff66';cx.lineWidth=3;cx.strokeRect(2,2,316,92);
+  cx.fillStyle='#'+spec.color.toString(16).padStart(6,'0');cx.font='bold 52px Arial';cx.fillText(spec.name,16,64);
+  cx.fillStyle='#e7f7fa';cx.font='bold 24px Arial';cx.fillText(spec.desc,104,59);
+  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
+  const sprite=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  sprite.position.copy(spec.origin).add(spec.dir.clone().multiplyScalar(spec.length+.38));sprite.scale.set(1.02,.30,1);axisLabels.add(sprite);
+ });
+ const axisLine=(a,b,color)=>{const g=new T.BufferGeometry().setFromPoints([new T.Vector3(...a),new T.Vector3(...b)]);const m=new T.LineBasicMaterial({color,transparent:true,opacity:.95});axisLabels.add(new T.Line(g,m));};
+ axisLine([-3.45,1.35,2.55],[2.30,1.35,2.55],0x2455ff);
+ axisLine([-3.55,1.18,-1.65],[-3.55,1.18,1.55],0xffa51e);
+ axisLine([2.20,2.25,-.55],[2.20,5.55,-.55],0xe52b2b);
+ const X_AXIS_SCALE=.018,Y_AXIS_SCALE=.015,Z_AXIS_SCALE=.04375;
+ let zTarget=8*Z_AXIS_SCALE,zCurrent=8*Z_AXIS_SCALE,xTarget=0,xCurrent=0,yTarget=0,yCurrent=0,phase='idle',rpm=0,spin=0;
+ const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+ const ro=new ResizeObserver(resize);ro.observe(canvas);
+ function animate(){requestAnimationFrame(animate);controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;
+  coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
+ animate();
+ tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,setAxes(x,y){const dx=(x+12.438)*X_AXIS_SCALE,dy=(y-3.216)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){const z=Math.max(0,Math.min(30,Number(v)||0));zTarget=Math.max(.001,z*Z_AXIS_SCALE);},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact')?'amber':'green');},setRPM(v){rpm=v;},resize};
+}
+function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
+window.initToolSetter3D=()=>{try{initToolSetter3D();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
+window.updateToolSetter3D=(x,y,z,phase,rpm)=>{if(tool3d){tool3d.setAxes(x,y);tool3d.setZ(z);tool3d.setPhase(phase);tool3d.setRPM(rpm);}};
+window.addEventListener('resize',()=>tool3d&&tool3d.resize());
+</script>
+<script>
+function toast(msg){showToast(msg);}
+let toolDemoRunning=false,toolBeepEnabled=false,toolAudioContext=null,toolDemoTimers=[];
+function setToolSetterState(state,message){
+  ['Green','Amber','Red'].forEach(name=>{
+    const el=document.getElementById('signal'+name);
+    if(el)el.classList.toggle('active',name.toLowerCase()===state);
+  });
+  const title=document.getElementById('toolStateTitle');
+  const dot=document.getElementById('toolLiveDot');
+  const event=document.getElementById('toolEvent');
+  if(title)title.textContent=state==='green'?'正常运行 · 安全状态':state==='amber'?'预警 / 待处理':'故障报警 · 急停处理';
+  if(dot)dot.style.background=state==='green'?'#45e0b1':state==='amber'?'#ffbd4d':'#ff5968';
+  if(dot)dot.style.boxShadow='0 0 9px '+(state==='green'?'#45e0b1':state==='amber'?'#ffbd4d':'#ff5968');
+  if(event){event.className='tool-event'+(state==='amber'?' warning':state==='red'?' triggered':'');event.textContent=message;}
+  if(window.setToolTowerState)window.setToolTowerState(1,state);
+}
+function playToolBeep(){
+  if(!toolBeepEnabled)return;
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx)return;
+    if(!toolAudioContext)toolAudioContext=new Ctx();
+    if(toolAudioContext.state==='suspended')toolAudioContext.resume();
+    [0,0.19].forEach(delay=>{
+      const osc=toolAudioContext.createOscillator(),gain=toolAudioContext.createGain();
+      osc.type='sine';osc.frequency.value=880;
+      gain.gain.setValueAtTime(.0001,toolAudioContext.currentTime+delay);
+      gain.gain.exponentialRampToValueAtTime(.10,toolAudioContext.currentTime+delay+.015);
+      gain.gain.exponentialRampToValueAtTime(.0001,toolAudioContext.currentTime+delay+.12);
+      osc.connect(gain);gain.connect(toolAudioContext.destination);
+      osc.start(toolAudioContext.currentTime+delay);osc.stop(toolAudioContext.currentTime+delay+.13);
+    });
+  }catch(e){}
+}
+function toggleToolBeep(){
+  toolBeepEnabled=!toolBeepEnabled;
+  const btn=document.getElementById('toolBeepBtn');
+  if(btn)btn.textContent=toolBeepEnabled?'♫ 蜂鸣开启':'♫ 蜂鸣关闭';
+  if(toolBeepEnabled){
+    try{const Ctx=window.AudioContext||window.webkitAudioContext;if(Ctx){toolAudioContext=toolAudioContext||new Ctx();toolAudioContext.resume();}}catch(e){}
+    toast('对刀触发蜂鸣提示已开启');
+  }else toast('蜂鸣提示已关闭');
+}
+function closeToolDemo(e){
+  if(e && e.target.id!=='toolDemoModal')return;
+  document.getElementById('toolDemoModal').classList.remove('show');
+  if(toolDemoRunning)pauseToolSetterDemo();
+}
+let demoManualX=-12.438,demoManualY=3.216,demoManualZ=8.0,demoFeed=60;
+function jogToolAxis(axis,delta){
+ if(toolDemoRunning){toast('自动对刀运行中，请先复位后再手动点动');return;}
+ const limits={x:[-80,80],y:[-60,60],z:[-2,30]};
+ if(axis==='x')demoManualX=Math.max(limits.x[0],Math.min(limits.x[1],demoManualX+delta));
+ else if(axis==='y')demoManualY=Math.max(limits.y[0],Math.min(limits.y[1],demoManualY+delta));
+ else if(axis==='z')demoManualZ=Math.max(limits.z[0],Math.min(limits.z[1],demoManualZ+delta));
+ const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+ put('demoReadoutX',demoManualX.toFixed(3));put('demoReadoutY',demoManualY.toFixed(3));put('demoReadoutZ',demoManualZ.toFixed(3));
+ put('demoCoordX',demoManualX.toFixed(3));put('demoCoordY',demoManualY.toFixed(3));put('demoCoordZ',demoManualZ.toFixed(3));
+ put('demoDistance',Math.max(0,demoManualZ).toFixed(2)+' mm');
+ if(window.updateToolSetter3D)window.updateToolSetter3D(demoManualX,demoManualY,demoManualZ,demoManualZ<=0?'triggered':'approach',0);
+ updateManualToolSignal();
+ put('demoMachineState','JOG / '+axis.toUpperCase()+' AXIS');
+ toast(axis.toUpperCase()+' 轴手动点动：'+(axis==='x'?demoManualX:axis==='y'?demoManualY:demoManualZ).toFixed(3)+' mm');
+}
+function updateManualToolSignal(){
+ const signal=getToolProbeSignal(demoManualX,demoManualY,demoManualZ);
+ const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+ const stage=signal.fault?3:signal.trigger?3:signal.state==='amber'?2:1;
+ const title=signal.fault?'故障报警 · 红灯亮起':signal.trigger?'测头正常触发 · 橙灯待退刀':signal.state==='amber'?'临近预警 · 橙灯提醒':'正常运行 · 绿灯常亮';
+ const caption=signal.fault?'红灯：检测到轴超程或错位碰撞风险，设备应急停止，排除故障后再复位。':signal.trigger?'橙灯：X/Y 对准测头中心，Z 到达测量面，触发坐标已锁存；向 Z+ 退刀。':signal.state==='amber'?'橙灯：进入 2.000 mm 安全预警范围，或 X/Y 尚未对准测头中心；请低速调整。':'绿灯：设备正常，X/Y 位置与 Z 安全距离均在允许范围。';
+ put('demoStageTitle',title);
+ put('demoStageStep','STAGE '+String(stage).padStart(2,'0')+' / 04');
+ put('demoStageMessage',caption);
+ put('demoReturnMessage',signal.reason+' X偏差 '+signal.dx.toFixed(3)+' mm，Y偏差 '+signal.dy.toFixed(3)+' mm。');
+ put('demoReturnState',signal.fault?'故障急停 · '+signal.distance.toFixed(2)+' mm':signal.trigger?'正常触发 · 等待退刀':signal.state==='amber'?'预警 / 待处理 · '+signal.distance.toFixed(2)+' mm':'正常运行 · '+signal.distance.toFixed(2)+' mm');
+ const bar=document.getElementById('demoDistanceBar');if(bar)bar.style.width=Math.max(0,Math.min(100,signal.distance/8*100))+'%';
+ put('demoDistance',signal.distance.toFixed(2)+' mm');
+ ['demoStep1','demoStep2','demoStep3','demoStep4'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.classList.toggle('active',i+1===stage);});
+ setDemoLamp(signal.state);
+ setToolSetterState(signal.state,signal.reason);
+ if(signal.trigger&&!window._manualProbeTriggered){
+  window._manualProbeTriggered=true;
+  const cx=demoManualX.toFixed(3),cy=demoManualY.toFixed(3),cz=demoManualZ.toFixed(3);
+  put('demoCoordX',cx);put('demoCoordY',cy);put('demoCoordZ',cz);
+  put('demoOffset','触发 Z：'+cz+' mm');
+  put('demoOffsetHint','触发坐标已记录；设置基准刀长后才能计算刀长补偿');
+  const coord=document.getElementById('toolCoord'),offsetSmall=document.getElementById('toolOffset');
+  if(coord)coord.textContent='X '+cx+'  Y '+cy+'  Z '+cz;
+  if(offsetSmall)offsetSmall.textContent='触发 Z '+cz+' mm';
+  const event=document.getElementById('toolEvent');
+  if(event)event.textContent='['+new Date().toLocaleTimeString('zh-CN',{hour12:false})+'] 测头正常触发：X '+cx+' / Y '+cy+' / Z '+cz+'，坐标已锁存，等待退刀。';
+  playToolBeep();
+ }
+ if(signal.fault)put('demoMachineState','ALARM / EMERGENCY STOP');
+ else if(signal.trigger)put('demoMachineState','PROBE CONTACT / RETRACT');
+ else put('demoMachineState','JOG / '+(signal.state==='amber'?'WARNING':'NORMAL'));
+ if(window.updateToolSetter3D)window.updateToolSetter3D(demoManualX,demoManualY,demoManualZ,signal.fault?'fault':signal.trigger?'contact':signal.state==='amber'?'near':'approach',0);
+}
+
+function setDemoFeed(value){
+  demoFeed=Number(value)||60;
+  const label=document.getElementById('demoFeedValue');if(label)label.textContent=demoFeed+'%';
+  const readout=document.getElementById('demoReadoutRPM');if(readout)readout.textContent=Math.round(1200*demoFeed/100);
+}
+function setDemoLamp(state){
+  ['green','amber','red'].forEach(name=>{
+    const el=document.getElementById('demoLamp'+name.charAt(0).toUpperCase()+name.slice(1));
+    if(el)el.classList.toggle('active',name===state);
+  });
+}
+function setDemoStage(stage,title,message,distance,step){
+  const titleEl=document.getElementById('demoStageTitle');
+  if(titleEl)titleEl.textContent=title;
+  const stepEl=document.getElementById('demoStageStep');
+  if(stepEl)stepEl.textContent='STAGE '+String(stage).padStart(2,'0')+' / 04';
+  const msg=document.getElementById('demoStageMessage');
+  if(msg)msg.textContent=message;
+  const dist=document.getElementById('demoDistance');
+  if(dist)dist.textContent=distance;
+  const bar=document.getElementById('demoDistanceBar');
+  if(bar)bar.style.width=(stage===1?'100%':stage===2?'48%':stage===3?'0%':'0%');
+  const marker=document.getElementById('demoTravelMarker');
+  if(marker)marker.style.transform='translate('+ (stage===1?'0':stage===2?'28px':stage===3?'65px':'65px') +',-3px)';
+  [1,2,3,4].forEach(n=>{
+    const el=document.getElementById('demoStep'+n);
+    if(el)el.classList.toggle('active',n<=stage);
+  });
+  const glow=document.getElementById('demoContactGlow');
+  if(glow)glow.classList.toggle('triggered',stage>=3);
+  const note=document.getElementById('demoFooterNote');
+  if(note)note.textContent=step;
+  const spindle=document.getElementById('demoSpindle');
+  if(spindle)spindle.style.top=(stage===1?'9%':stage===2?'11%':stage===3?'13%':'9%');
+  const bit=document.getElementById('demoToolBit');
+  if(bit)bit.style.height=(stage===1?'90px':stage===2?'112px':stage===3?'128px':'90px');
+  const machine=document.getElementById('demoMachineState');
+  if(machine)machine.textContent=(stage===3?'TRIGGERED':stage===4?'COMPLETE':'AUTO RUN');
+  const rz=document.getElementById('demoReadoutZ');
+  if(rz)rz.textContent=(stage===1?'8.000':stage===2?'0.800':stage===3?'0.000':'SAFE');
+  const rpm=document.getElementById('demoReadoutRPM');
+  if(rpm)rpm.textContent=(stage===1?'1200':stage===2?'450':stage===3?'0':'0');
+}
+let toolDemoElapsed=0,toolDemoLastTick=0,toolDemoPaused=false,toolDemoLoop=null;
+const TOOL_PROBE_TARGET_X=-12.438;
+const TOOL_PROBE_TARGET_Y=3.216;
+const TOOL_PROBE_XY_TOLERANCE=0.5;
+const TOOL_PROBE_WARN_DISTANCE=2.0;
+function getToolProbeSignal(x,y,z){
+ const dx=x-TOOL_PROBE_TARGET_X,dy=y-TOOL_PROBE_TARGET_Y;
+ const xyAligned=Math.abs(dx)<=TOOL_PROBE_XY_TOLERANCE&&Math.abs(dy)<=TOOL_PROBE_XY_TOLERANCE;
+ const travelFault=x< -80||x>80||y< -60||y>60||z< -0.001||z>30;
+ if(travelFault)return {state:'red',fault:true,trigger:false,xyAligned,dx,dy,distance:Math.max(0,z),reason:'检测到轴超程或 Z 轴越过测头触发面，设备异常，立即停止并复位排查。'};
+ if(z<=0.001){
+  if(xyAligned)return {state:'amber',fault:false,trigger:true,xyAligned,dx,dy,distance:0,reason:'X/Y 已对准测头中心，Z 轴到达测量面，正常触发已锁存，等待 Z+ 退刀。'};
+  return {state:'red',fault:true,trigger:false,xyAligned,dx,dy,distance:0,reason:'Z 轴已到测头表面，但 X/Y 未进入允许触发范围，判定为错位碰撞风险，立即停止。'};
+ }
+ if(z<=TOOL_PROBE_WARN_DISTANCE)return {state:'amber',fault:false,trigger:false,xyAligned,dx,dy,distance:z,reason:xyAligned?'刀尖进入测头临近区，需低速点动并注意观察。':'刀尖接近测头但 X/Y 尚未对准中心，请先调整位置，暂勿继续下降。'};
+ return {state:'green',fault:false,trigger:false,xyAligned,dx,dy,distance:z,reason:'设备处于正常安全区，X/Y 偏差 '+Math.abs(dx).toFixed(3)+' / '+Math.abs(dy).toFixed(3)+' mm，Z 表面距离 '+z.toFixed(3)+' mm。'};
+}
+function updateToolDemoReadout(stage,x,y,z,dist,rpm){
+ const put=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+ demoManualX=x;demoManualY=y;demoManualZ=z;
+ put('demoReadoutX',x.toFixed(3));put('demoReadoutY',y.toFixed(3));put('demoReadoutZ',z.toFixed(3));put('demoReadoutRPM',String(rpm));
+ put('demoCoordX',x.toFixed(3));put('demoCoordY',y.toFixed(3));put('demoCoordZ',z.toFixed(3));
+ const signal=getToolProbeSignal(x,y,z),safeDist=signal.distance.toFixed(2)+' mm';
+ put('demoDistance',safeDist);
+ const bar=document.getElementById('demoDistanceBar');if(bar)bar.style.width=Math.max(0,Math.min(100,signal.distance/8*100))+'%';
+ const returnState=document.getElementById('demoReturnState');
+ const returnMessage=document.getElementById('demoReturnMessage');
+ if(returnState)returnState.textContent=signal.fault?'故障急停 · '+safeDist:signal.trigger?'测头触发 · 待退刀':signal.state==='amber'?'预警 / 待处理 · '+safeDist:'正常运行 · 安全距离 '+safeDist;
+ if(returnMessage)returnMessage.textContent=signal.reason+(signal.state==='amber'&&!signal.trigger?' X偏差 '+signal.dx.toFixed(3)+' mm，Y偏差 '+signal.dy.toFixed(3)+' mm。':'');
+ setDemoLamp(signal.state);
+ setToolSetterState(signal.state,signal.reason);
+ if(signal.trigger){
+  put('demoOffset','触发 Z：'+z.toFixed(3)+' mm');
+  put('demoOffsetHint','触发坐标已记录；设置基准刀长后才能计算刀长补偿');
+ }else if(signal.fault){
+  put('demoOffset','故障锁定');
+  put('demoOffsetHint','排除超程 / 错位碰撞后复位');
+ }else if(!window._manualProbeTriggered){
+  put('demoOffset','等待测头触发');
+  put('demoOffsetHint','X/Y 对准中心，Z 进入 2.000 mm 预警区后切换橙灯');
+ }
+ if(window.updateToolSetter3D)window.updateToolSetter3D(x,y,z,signal.fault?'fault':signal.trigger?'contact':signal.state==='amber'?'near':'approach',rpm);
+}
+
+function setDemoStage(stage,title,message,distance,step){
+ const titleEl=document.getElementById('demoStageTitle');if(titleEl)titleEl.textContent=title;
+ const stepEl=document.getElementById('demoStageStep');if(stepEl)stepEl.textContent='STAGE '+String(stage).padStart(2,'0')+' / 04';
+ const msg=document.getElementById('demoStageMessage');if(msg)msg.textContent=message;
+ const dist=document.getElementById('demoDistance');if(dist)dist.textContent=distance;
+ const bar=document.getElementById('demoDistanceBar');if(bar)bar.style.width=(stage===1?'100%':stage===2?'48%':stage===3?'0%':'0%');
+ ['demoStep1','demoStep2','demoStep3','demoStep4'].forEach((id,i)=>{const e=document.getElementById(id);if(e)e.classList.toggle('active',i+1===stage);});
+ const footer=document.getElementById('demoFooterNote');if(footer)footer.textContent=step;
+ const machine=document.getElementById('demoMachineState');if(machine)machine.textContent=stage===3?'PROBE TRIGGERED':stage===4?'RETRACTING':'AUTO RUN';
+}
+function finishToolSetterDemo(){
+ toolDemoRunning=false;toolDemoPaused=false;if(toolDemoLoop){clearInterval(toolDemoLoop);toolDemoLoop=null;}
+ const btn=document.getElementById('toolDemoBtn');if(btn){btn.disabled=false;btn.textContent='↻ 再次演示对刀';}
+ const restart=document.getElementById('demoRestartBtn');if(restart){restart.disabled=false;restart.textContent='↻ 重新演示';}
+ const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
+ const report=document.getElementById('demoReport');if(report)report.hidden=false;
+}
+function runToolDemoFrame(){
+ if(!toolDemoRunning||toolDemoPaused)return;
+ const now=performance.now(),dt=Math.min(.08,(now-toolDemoLastTick)/1000||0);toolDemoLastTick=now;
+ toolDemoElapsed+=dt*(demoFeed/60);
+ const t=toolDemoElapsed;
+ let stage=1,z=8,dist=8,rpm=1200,x=-32.438,y=15.216,sub='X';
+ // 46 秒完整流程：X 左右定位 -> Y 前后定位 -> Z 下降 -> 触发 -> 退刀。
+ // 0-7s：只移动 X 轴，Y/Z 保持；7-14s：只移动 Y 轴，X/Z 保持。
+ if(t<7){const p=t/7;x=-32.438+20*p;sub='X';}
+ else if(t<14){x=-12.438;const p=(t-7)/7;y=15.216-12*p;sub='Y';}
+ else{x=-12.438;y=3.216;}
+ // 14-26s：X/Y 已定位，Z 轴从 8 mm 安全高度下降至 0.8 mm。
+ if(t>=14&&t<26){const p=(t-14)/12;z=8-p*7.2;dist=z;sub='Z';}
+ // 26-36s：橙灯区低速接近；36-40s：测头正常触发，橙灯保持并等待退刀。
+ if(t>=26&&t<36){stage=2;const p=(t-26)/10;z=.8-p*.8;dist=Math.max(0,z);rpm=300;sub='Z';}
+ if(t>=36&&t<40){stage=3;z=0;dist=0;rpm=0;sub='触发';}
+ // 40-46s：Z 轴退回安全高度。
+ if(t>=40&&t<46){stage=4;const p=(t-40)/6;z=8.0*p;dist=Math.max(0,z);rpm=0;sub='退刀';}
+ if(t>=46){stage=4;z=8;dist=8;rpm=0;}
+ updateToolDemoReadout(stage,x,y,z,dist,rpm);
+ const stageText=[
+  ['三轴定位 · '+(sub==='X'?'X 轴左右移动':sub==='Y'?'Y 轴前后移动':'Z 轴安全下降'),sub==='X'?'第一步：仅 X 轴工作台沿左右导轨移动，Y 轴和 Z 轴保持不动。':sub==='Y'?'第二步：X 轴已到位并保持，Y 轴鞍座沿前后导轨移动。':'第三步：X/Y 定位完成，Z 轴主轴滑枕从安全高度缓慢下降。','绿灯：三轴定位阶段，按 X、Y、Z 顺序逐轴运动，刀尖尚未触碰对刀面。'],
+  ['Z 轴临近对刀点 · 橙灯提醒','X/Y 轴保持定位，Z 轴主轴滑枕低速缓慢进给，逐步接近对刀仪测量面。','橙灯：进入临近触发区，低速进给，请观察刀尖与测量面的距离变化。'],
+  ['测头正常触发 · 橙灯待退刀','X/Y 已对准测头中心，Z 到达测量面，触发坐标锁存，主轴停止并准备退刀。','橙灯：正常测头触发属于流程事件，不是设备故障；坐标已锁存，等待 Z+ 退刀。'],
+  ['退回安全位 · 结果确认','Z 轴正在缓慢回升至安全高度；测量坐标与刀长补偿值已生成，等待退刀完成。','退刀中：Z 轴回到安全高度后，本次自动对刀流程完成。']
+ ];
+ const prev=window._toolDemoStage||0,prevSub=window._toolDemoSubstage||'';
+ if(stage!==prev||sub!==prevSub){
+  window._toolDemoStage=stage;window._toolDemoSubstage=sub;
+  // Signal lamps are driven only by getToolProbeSignal() in updateToolDemoReadout().
+  // The process stage and the physical safety state are separate; never overwrite the live signal here.
+  setDemoStage(stage,stageText[stage-1][0],stageText[stage-1][1],stage===4?'退刀中 · '+dist.toFixed(2)+' mm':dist.toFixed(2)+' mm',stageText[stage-1][2]);
+ }
+ if(stage===3&&prev!==3){
+  const cx=x.toFixed(3),cy=y.toFixed(3),cz=z.toFixed(3);
+  const coord=document.getElementById('toolCoord'),offsetSmall=document.getElementById('toolOffset');
+  if(coord)coord.textContent='X '+cx+'  Y '+cy+'  Z '+cz;
+  if(offsetSmall)offsetSmall.textContent='触发 Z '+cz+' mm';
+  ['demoCoordX','demoCoordY','demoCoordZ'].forEach((id,i)=>{const e=document.getElementById(id);if(e)e.textContent=[cx,cy,cz][i];});
+  const off=document.getElementById('demoOffset');if(off)off.textContent='触发 Z：'+cz+' mm';
+  const oh=document.getElementById('demoOffsetHint');if(oh)oh.textContent='触发坐标已锁存；设置基准刀长后才能计算补偿';
+  const event=document.getElementById('toolEvent');if(event)event.textContent='['+new Date().toLocaleTimeString('zh-CN',{hour12:false})+'] 测头正常触发：X '+cx+' / Y '+cy+' / Z '+cz+'，坐标已锁存。';
+  window._manualProbeTriggered=true;
+  playToolBeep();
+ }
+ if(t>=46&&prev!==5){window._toolDemoStage=5;finishToolSetterDemo();const machine=document.getElementById('demoMachineState');if(machine)machine.textContent='CYCLE COMPLETE';}
+}
+function startToolSetterDemo(){
+ if(toolDemoRunning){toast('对刀演示正在进行');return;}
+ if(toolDemoLoop){clearInterval(toolDemoLoop);toolDemoLoop=null;}
+ toolDemoRunning=true;toolDemoPaused=false;toolDemoElapsed=0;toolDemoLastTick=performance.now();window._toolDemoStage=0;window._manualProbeTriggered=false;
+ const modal=document.getElementById('toolDemoModal');if(modal)modal.classList.add('show');
+ if(window.initToolSetter3D)window.initToolSetter3D();
+ const btn=document.getElementById('toolDemoBtn');if(btn){btn.disabled=true;btn.textContent='⏳ 对刀演示中';}
+ const restart=document.getElementById('demoRestartBtn');if(restart){restart.disabled=true;restart.textContent='⏳ 演示进行中';}
+ const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
+ const report=document.getElementById('demoReport');if(report)report.hidden=true;
+ ['demoCoordX','demoCoordY','demoCoordZ'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent='等待触发';});
+ const off=document.getElementById('demoOffset');if(off)off.textContent='等待红灯触发';
+ const oh=document.getElementById('demoOffsetHint');if(oh)oh.textContent='触发后自动锁存坐标并计算';
+ setDemoLamp('green');setToolSetterState('green','绿灯：刀尖正在靠近对刀面，保持安全距离。');
+ setDemoStage(1,'安全接近区间 · 绿灯常亮','仿真机床已启动，主轴与 Z 轴进入自动对刀准备。','8.00 mm','演示数据为模拟值，运动轨迹用于教学展示。');
+ demoManualX=-32.438;demoManualY=15.216;demoManualZ=8;updateToolDemoReadout(1,demoManualX,demoManualY,8,8,1200);
+ toolDemoLoop=setInterval(runToolDemoFrame,40);
+}
+function pauseToolSetterDemo(){
+ if(!toolDemoRunning){toast('请先启动对刀演示');return;}
+ toolDemoPaused=!toolDemoPaused;toolDemoLastTick=performance.now();
+ const btn=document.getElementById('demoPauseBtn');if(btn)btn.textContent=toolDemoPaused?'▶ 继续':'Ⅱ 暂停';
+ const state=document.getElementById('demoMachineState');if(state)state.textContent=toolDemoPaused?'CYCLE PAUSED':'AUTO RUN';
+ toast(toolDemoPaused?'仿真已暂停':'仿真继续运行');
+}
+function resetToolSetterDemo(){
+ if(toolDemoLoop){clearInterval(toolDemoLoop);toolDemoLoop=null;}
+ toolDemoRunning=false;toolDemoPaused=false;toolDemoElapsed=0;window._toolDemoStage=0;window._toolDemoSubstage='';window._manualProbeTriggered=false;
+ const btn=document.getElementById('toolDemoBtn');if(btn){btn.disabled=false;btn.textContent='▶ 启动对刀演示';}
+ const restart=document.getElementById('demoRestartBtn');if(restart){restart.disabled=false;restart.textContent='▶ 开始演示';}
+ const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
+ const report=document.getElementById('demoReport');if(report)report.hidden=true;
+ setDemoLamp('green');setDemoStage(1,'准备就绪 · 等待启动','机床处于安全待机状态，可开始自动对刀。','8.00 mm','演示数据为模拟值，用于展示对刀流程。');
+ demoManualX=-12.438;demoManualY=3.216;demoManualZ=8;updateToolDemoReadout(1,demoManualX,demoManualY,8,8,0);setToolSetterState('green','绿灯：刀尖位于安全接近位置，等待启动。');
+ const machine=document.getElementById('demoMachineState');if(machine)machine.textContent='READY';
+}
+
+
+</script>
+
 </script>
 
 <script>
