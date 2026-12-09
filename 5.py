@@ -2416,17 +2416,21 @@ function initToolSetter3D(){
  let zTarget=8*Z_AXIS_SCALE,zCurrent=8*Z_AXIS_SCALE,xTarget=0,xCurrent=0,yTarget=0,yCurrent=0,phase='idle',rpm=0,spin=0;
  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
  const ro=new ResizeObserver(resize);ro.observe(canvas);
- let lastToolRender=0;
- function animate(){requestAnimationFrame(animate);
-  const modal=document.getElementById('toolDemoModal');if(!modal||!modal.classList.contains('show'))return;
+ let lastToolRender=0,toolAnimationFrame=0,toolAnimationActive=false;
+ function animate(){
+  if(!toolAnimationActive)return;
+  toolAnimationFrame=requestAnimationFrame(animate);
+  const modal=document.getElementById('toolDemoModal');if(!modal||!modal.classList.contains('show')){stopAnimation();return;}
   const now=performance.now();if(now-lastToolRender<33)return;lastToolRender=now;
   controls.update();xCurrent+=(xTarget-xCurrent)*.12;yCurrent+=(yTarget-yCurrent)*.12;carriage.position.x=xCurrent;ySaddle.position.z=yCurrent;zCurrent+=(zTarget-zCurrent)*.10;zAxis.position.y=zCurrent;spin+=rpm?rpm*.0007:0;toolBody.rotation.y=spin;
   coolant.material.opacity=phase==='approach'||phase==='near'?.72:.16;renderer.render(scene,camera);}
- animate();
- tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,axisLabels,setAxes(x,y){const dx=(x+12.438)*X_AXIS_SCALE,dy=(y-3.216)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){const z=Math.max(0,Math.min(30,Number(v)||0));zTarget=Math.max(.001,z*Z_AXIS_SCALE);},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact')?'amber':'green');},setRPM(v){rpm=v;},resize};
+ tool3d={renderer,scene,camera,controls,zAxis,carriage,ySaddle,setAxes(x,y){const dx=(x+12.438)*X_AXIS_SCALE,dy=(y-3.216)*Y_AXIS_SCALE;xTarget=Math.max(-1.45,Math.min(1.45,dx));yTarget=Math.max(-.78,Math.min(.78,dy));},setZ(v){const z=Math.max(0,Math.min(30,Number(v)||0));zTarget=Math.max(.001,z*Z_AXIS_SCALE);},setPhase(v){phase=v;setBeaconState(v==='fault'?'red':(v==='near'||v==='contact')?'amber':'green');},setRPM(v){rpm=v;},resize};
 }
 function blueMat(){return new T.MeshStandardMaterial({color:0x314b5b,metalness:.58,roughness:.31});}
-window.initToolSetter3D=()=>{try{initToolSetter3D();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
+function stopAnimation(){toolAnimationActive=false;if(toolAnimationFrame){cancelAnimationFrame(toolAnimationFrame);toolAnimationFrame=0;}}
+function startAnimation(){if(toolAnimationActive||!tool3d)return;toolAnimationActive=true;lastToolRender=0;toolAnimationFrame=requestAnimationFrame(animate);}
+window.initToolSetter3D=()=>{try{initToolSetter3D();startAnimation();}catch(e){console.error('tool 3D init failed',e);const s=document.getElementById('demoMachineState');if(s)s.textContent='3D LOAD ERROR';}};
+window.stopToolSetter3D=stopAnimation;
 window.updateToolSetter3D=(x,y,z,phase,rpm)=>{if(tool3d){tool3d.setAxes(x,y);tool3d.setZ(z);tool3d.setPhase(phase);tool3d.setRPM(rpm);}};
 window.addEventListener('resize',()=>tool3d&&tool3d.resize());
 </script>
@@ -2476,8 +2480,12 @@ function toggleToolBeep(){
 }
 function closeToolDemo(e){
   if(e && e.target.id!=='toolDemoModal')return;
-  document.getElementById('toolDemoModal').classList.remove('show');
-  if(toolDemoRunning)pauseToolSetterDemo();
+  const modal=document.getElementById('toolDemoModal');
+  if(modal)modal.classList.remove('show');
+  // 退出即终止演示，不保留暂停状态或后台定时器。
+  resetToolSetterDemo();
+  if(window.stopToolSetter3D)window.stopToolSetter3D();
+  if(toolAudioContext&&toolAudioContext.state!=='closed'){try{toolAudioContext.suspend();}catch(err){}}
 }
 let demoManualX=-12.438,demoManualY=3.216,demoManualZ=8.0,demoFeed=60;
 function jogToolAxis(axis,delta){
@@ -2686,7 +2694,6 @@ function startToolSetterDemo(){
  if(toolDemoLoop){clearInterval(toolDemoLoop);toolDemoLoop=null;}
  toolDemoRunning=true;toolDemoPaused=false;toolDemoElapsed=0;toolDemoLastTick=performance.now();window._toolDemoStage=0;window._manualProbeTriggered=false;
  const modal=document.getElementById('toolDemoModal');if(modal)modal.classList.add('show');
- if(window.initToolSetter3D)window.initToolSetter3D();
  const btn=document.getElementById('toolDemoBtn');if(btn){btn.disabled=true;btn.textContent='⏳ 对刀演示中';}
  const restart=document.getElementById('demoRestartBtn');if(restart){restart.disabled=true;restart.textContent='⏳ 演示进行中';}
  const pause=document.getElementById('demoPauseBtn');if(pause)pause.textContent='Ⅱ 暂停';
@@ -2698,6 +2705,7 @@ function startToolSetterDemo(){
  setDemoStage(1,'安全接近区间 · 绿灯常亮','仿真机床已启动，主轴与 Z 轴进入自动对刀准备。','8.00 mm','演示数据为模拟值，运动轨迹用于教学展示。');
  demoManualX=-32.438;demoManualY=15.216;demoManualZ=8;updateToolDemoReadout(1,demoManualX,demoManualY,8,8,1200);
  toolDemoLoop=setInterval(runToolDemoFrame,40);
+ if(window.initToolSetter3D)window.initToolSetter3D();
 }
 function pauseToolSetterDemo(){
  if(!toolDemoRunning){toast('请先启动对刀演示');return;}
