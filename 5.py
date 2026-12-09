@@ -2129,6 +2129,8 @@ addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
 });
+</script>
+
 <script type="module">
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
@@ -2715,7 +2717,7 @@ function resetToolSetterDemo(){
 
 </script>
 
-</script>
+
 
 <script>
 let auto=false,feedOn=false,patrolOn=false;
